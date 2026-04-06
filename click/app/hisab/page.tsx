@@ -424,7 +424,7 @@ export default function HisabPage() {
                 style={{
                   textShadow: netBalance >= 0
                     ? '0 0 16px rgba(250,204,21,0.8)' : '0 0 16px rgba(248,113,113,0.7)',
-                  animation: 'hisabBalancePulse 0.5s ease',
+                  animation: 'hisabBalancePulse 0.45s cubic-bezier(0.34,1.56,0.64,1)',
                 }}
               >
                 {netBalance >= 0 ? '+' : '-'}Rs {Math.abs(netBalance).toLocaleString()}
@@ -701,9 +701,11 @@ export default function HisabPage() {
           to   { opacity: 1; transform: translateY(0); }
         }
         @keyframes hisabBalancePulse {
-          0%   { transform: scale(1); }
-          40%  { transform: scale(1.05); }
-          100% { transform: scale(1); }
+          0%   { transform: scale(1)    translateZ(0); opacity: 0.7; }
+          25%  { transform: scale(1.08) translateZ(0); opacity: 1;   }
+          55%  { transform: scale(0.97) translateZ(0); opacity: 1;   }
+          78%  { transform: scale(1.02) translateZ(0); }
+          100% { transform: scale(1)    translateZ(0); }
         }
         .hisab-input:focus {
           border-bottom-color: rgba(34,211,238,0.7) !important;

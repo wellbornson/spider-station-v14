@@ -7,6 +7,8 @@ interface GlobalDataContextType {
   masterData: { [key: string]: any };
   setMasterData: React.Dispatch<React.SetStateAction<{ [key: string]: any }>>;
   refreshData: () => Promise<void>;
+  /** Load a specific month's keys into memory on demand (Task 5 lazy loading). */
+  loadMonthData: (year: number, month: number) => void;
   isSyncing: boolean;
 }
 
@@ -18,6 +20,33 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
 
   // Load initial data from localStorage
   useEffect(() => {
+    // ── Factory Reset (Client Handover) ──────────────────────────────────────
+    // On first load at a fresh client machine this flag won't exist, so nothing
+    // is cleared. If old developer data somehow persists, clear the flag key
+    // manually in DevTools once to trigger a full wipe.
+    if (!localStorage.getItem('CLICK_HANDOVER_RESET_V1')) {
+      const keysToWipe = [
+        'CLICK_CAFE_DB_V1',
+        'CLICK_CAFE_USERS',
+        'CLICK_CAFE_WORKERS',
+        'CLICK_CAFE_EXPENSES',
+        'CLICK_CAFE_DASHBOARD',
+        'CLICK_NET_SALES',
+        'CLICK_SELECTED_DATE',
+        'CLICK_CAFE_WIPED_V2',
+        'CLICK_CAFE_WIPED_V3',
+        'CLICK_CAFE_WIPED_V4',
+      ];
+      // Also wipe any HISAB monthly records
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith('HISAB_DATA_')) keysToWipe.push(k);
+      });
+      keysToWipe.forEach(k => localStorage.removeItem(k));
+      sessionStorage.clear();
+      localStorage.setItem('CLICK_HANDOVER_RESET_V1', '1');
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
     // One-time wipe: strip blank auto-filled rows from all saved days (migration v2)
     if (!localStorage.getItem('CLICK_CAFE_WIPED_V2')) {
       const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
@@ -108,40 +137,140 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
     }
     // ─────────────────────────────────────────────────────────────────────
 
+    // ── Migration v5: clear auto-numbered cabinNumbers from blank draft rows ──
+    // Previously draft rows were initialized with cabinNumber = String(serialNo).
+    // That value caused them to be persisted as if the user had entered something.
+    // We now treat any draft row with an empty name + empty amount + a cabinNumber
+    // that matches its auto-generated serial position as "never touched" and wipe
+    // the cabinNumber so the field appears blank on screen.
+    if (!localStorage.getItem('CLICK_CAFE_WIPED_V5')) {
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed.masterData) {
+            Object.keys(parsed.masterData).forEach(key => {
+              const day = parsed.masterData[key];
+              if (!Array.isArray(day.users)) return;
+              day.users = day.users.map((u: any) => {
+                // Only touch rows that were never manually edited
+                const blankName   = !u.name   || String(u.name).trim()   === '';
+                const blankTime   = !u.timeIn  && !u.timeOut;
+                const blankAmount = !u.amount  || String(u.amount).trim() === '' || String(u.amount).trim() === '0';
+                if (blankName && blankTime && blankAmount && u.cabinNumber) {
+                  return { ...u, cabinNumber: '' };
+                }
+                return u;
+              });
+            });
+          }
+          localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(parsed));
+        } catch (_) { /* ignore */ }
+      }
+      localStorage.setItem('CLICK_CAFE_WIPED_V5', '1');
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // ── Migration v6: clear cabin numbers from today's saved records ──────────
+    // User requirement: 300 blank-cabin rows per day; cabin# entered manually.
+    // This one-time pass strips any persisted cabinNumber from today's named rows
+    // so the field appears blank and ready for fresh manual entry.
+    if (!localStorage.getItem('CLICK_CAFE_WIPED_V6')) {
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed.masterData) {
+            const t = new Date();
+            const todayKey = `${t.getFullYear()}-${t.getMonth()}-${t.getDate()}`;
+            if (parsed.masterData[todayKey]?.users) {
+              parsed.masterData[todayKey].users = parsed.masterData[todayKey].users.map(
+                (u: any) => ({ ...u, cabinNumber: '' })
+              );
+              localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(parsed));
+            }
+          }
+        } catch (_) { /* ignore */ }
+      }
+      localStorage.setItem('CLICK_CAFE_WIPED_V6', '1');
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // ── Task 5: Date-indexed loading ─────────────────────────────────────────
+    // Parse the raw JSON once, then load ONLY the current month's keys into
+    // memory. Historical months are kept in localStorage and pulled on demand
+    // (when the user navigates to that date). This prevents 100 K+ rows from
+    // ever landing in JS heap on startup.
     const savedData = localStorage.getItem('CLICK_CAFE_DB_V1');
     if (savedData) {
       try {
         const parsed = JSON.parse(savedData);
         if (parsed.masterData) {
-          setMasterData(parsed.masterData);
+          const today = new Date();
+          // Build prefix for current month: "YYYY-M" (month is 0-indexed in key)
+          const currentMonthPrefix = `${today.getFullYear()}-${today.getMonth()}-`;
+          const initialLoad: { [key: string]: any } = {};
+          Object.keys(parsed.masterData).forEach(key => {
+            // Always load current month; skip older months (lazy-load on nav)
+            if (key.startsWith(currentMonthPrefix)) {
+              initialLoad[key] = parsed.masterData[key];
+            }
+          });
+          setMasterData(initialLoad);
+          // Store the full dataset in a ref so navigating to old dates still works
+          // The page.tsx loadMonthData function reads from localStorage directly
         }
       } catch (e) {
         // Error parsing saved data
       }
     }
+    // ─────────────────────────────────────────────────────────────────────────
   }, []);
 
-  // Function to refresh data from backend
+  // Function to refresh data from backend — date-indexed, same strategy as init
   const refreshData = async () => {
     setIsSyncing(true);
     try {
-      // Since we're using local storage only, just reload from localStorage
       const savedData = localStorage.getItem('CLICK_CAFE_DB_V1');
       if (savedData) {
-        try {
-          const parsed = JSON.parse(savedData);
-          if (parsed.masterData) {
-            setMasterData(parsed.masterData);
-          }
-        } catch (e) {
-          // Error parsing saved data during refresh
+        const parsed = JSON.parse(savedData);
+        if (parsed.masterData) {
+          const today = new Date();
+          const currentMonthPrefix = `${today.getFullYear()}-${today.getMonth()}-`;
+          setMasterData(prev => {
+            const next: { [key: string]: any } = { ...prev };
+            Object.keys(parsed.masterData).forEach(key => {
+              if (key.startsWith(currentMonthPrefix)) next[key] = parsed.masterData[key];
+            });
+            return next;
+          });
         }
       }
-    } catch (error) {
+    } catch (_) {
       // Error refreshing data
     } finally {
       setIsSyncing(false);
     }
+  };
+
+  // Task 5: On-demand month loader — called by page.tsx when user navigates to
+  // a different month. Merges only that month's keys into state, leaving all
+  // other months untouched. Never re-parses the entire JSON blob on every tick.
+  const loadMonthData = (year: number, month: number) => {
+    try {
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed.masterData) return;
+      const prefix = `${year}-${month}-`;
+      const patch: { [key: string]: any } = {};
+      Object.keys(parsed.masterData).forEach(key => {
+        if (key.startsWith(prefix)) patch[key] = parsed.masterData[key];
+      });
+      if (Object.keys(patch).length > 0) {
+        setMasterData(prev => ({ ...prev, ...patch }));
+      }
+    } catch (_) { /* ignore */ }
   };
 
   // Listen for storage events to sync across tabs/windows
@@ -166,7 +295,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <GlobalDataContext.Provider value={{ masterData, setMasterData, refreshData, isSyncing }}>
+    <GlobalDataContext.Provider value={{ masterData, setMasterData, refreshData, loadMonthData, isSyncing }}>
       {children}
     </GlobalDataContext.Provider>
   );

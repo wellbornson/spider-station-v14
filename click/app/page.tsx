@@ -1,15 +1,19 @@
 "use client";
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+export const dynamic = 'force-dynamic';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import dynamic_import from 'next/dynamic';
 import { syncService } from '../lib/sync-service';
 import { backgroundSyncWorker } from '../lib/background-sync-worker';
 import { useGlobalData } from './contexts/GlobalDataContext';
-import ThreeDAnalytics from '../components/ThreeDAnalytics';
 import { backupService } from '../lib/backup-service';
 import SettingsModal from './components/SettingsModal';
 import { appendMunshiRecord, searchHistory, MunshiSearchResult } from '../lib/munshi-search';
 import { Wand2 } from 'lucide-react';
+import BrightnessControl from './components/BrightnessControl';
+
+const ThreeDAnalytics = dynamic_import(() => import('../components/ThreeDAnalytics'), { ssr: false });
 
 // --- CSS FOR ANIMATIONS ---
 const styles = `
@@ -98,10 +102,7 @@ const styles = `
   .writing-vertical { writing-mode: vertical-rl; }
   .custom-scrollbar-no-display::-webkit-scrollbar { display: none; }
   .custom-scrollbar-no-display { -ms-overflow-style: none; scrollbar-width: none; }
-  .custom-scrollbar::-webkit-scrollbar { width: 12px; }
-  .custom-scrollbar::-webkit-scrollbar-track { background: #1a1a1a; border-radius: 10px; }
-  .custom-scrollbar::-webkit-scrollbar-thumb { background: #FF8C00; border-radius: 10px; border: 3px solid #1a1a1a; }
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #e67e22; }
+  /* scrollbar styles defined in TURBO ENGINE block below */
   .name-input-wrapper { position: relative; display: inline-block; width: 100%; }
   .amount-cell-wrapper { position: relative; display: inline-block; width: 100%; overflow: hidden; }
   @keyframes pulse {
@@ -146,6 +147,53 @@ const styles = `
     will-change: background-position;
     pointer-events: none;
   }
+  /* ── TURBO ENGINE: GPU-accelerated row rendering ───────────────────────── */
+  .cv-row {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 40px; /* h-10 (40px), no my margins */
+    min-height: 40px; /* enforce consistent row height for virtual window accuracy */
+  }
+  /* Neon focus: theme-aware glow via --accent-rgb CSS variable */
+  .cv-row input:focus {
+    outline: none;
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.4), 0 0 8px rgba(var(--accent-rgb), 0.2);
+    border-radius: 4px;
+    transition: box-shadow 0.15s ease;
+  }
+  /* Polished scrollbar */
+  .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); border-radius: 6px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: linear-gradient(180deg,#f97316,#ea580c); border-radius: 6px; box-shadow: 0 0 6px rgba(249,115,22,0.5); }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg,#fb923c,#f97316); box-shadow: 0 0 12px rgba(249,115,22,0.8); }
+  /* GPU spring for locked/finalized rows */
+  @keyframes row-lock-spring {
+    0%   { transform: scaleX(1)   translateZ(0); }
+    30%  { transform: scaleX(1.02) translateZ(0); }
+    60%  { transform: scaleX(0.99) translateZ(0); }
+    100% { transform: scaleX(1)   translateZ(0); }
+  }
+  .row-spring { animation: row-lock-spring 0.35s cubic-bezier(0.34,1.56,0.64,1) both; will-change: transform; }
+
+  /* ── Task 1: 10-Minute Amber Blink ──────────────────────────────────── */
+  @keyframes amber-blink {
+    0%, 100% { opacity: 1;    box-shadow: 0 0 0 1.5px rgba(251,191,36,0.75), 0 0 18px rgba(251,191,36,0.45); background-color: rgba(120,80,0,0.18); }
+    50%       { opacity: 0.38; box-shadow: 0 0 0 1px   rgba(251,191,36,0.2),  0 0 4px  rgba(251,191,36,0.1);  background-color: rgba(0,0,0,0); }
+  }
+  .animate-blink-amber {
+    animation: amber-blink 0.95s ease-in-out infinite;
+    will-change: opacity, box-shadow, background-color;
+    border: 1.5px solid rgba(251,191,36,0.55) !important;
+    border-radius: 12px;
+  }
+
+  /* ── Task 3: Frozen Row (Dark Steel Zinc) ──────────────────────────── */
+  .frozen-row {
+    background: rgba(24,24,27,0.88) !important;  /* zinc-900/88 */
+    border: 1px solid rgba(63,63,70,0.4) !important;  /* zinc-700/40 */
+    opacity: 0.82;
+  }
+  .frozen-row input { cursor: not-allowed !important; color: rgba(161,161,170,0.55) !important; }
+  /* ─────────────────────────────────────────────────────────────────────── */
 `;
 
 // --- THEME DEFINITIONS ---
@@ -158,7 +206,13 @@ const THEMES = [
   { id: 5, name: 'Neon Jungle', appBg: 'bg-gradient-to-br from-green-950 via-black to-emerald-900', panelBg: 'bg-black/90', border: 'border-green-500/50', textMain: 'text-green-50', textAccent: 'text-green-400', textHighlight: 'text-lime-400', button: 'bg-green-700 hover:bg-green-600', glow: 'shadow-[0_0_20px_rgba(74,222,128,0.3)]' },
   { id: 6, name: 'Royal Amethyst', appBg: 'bg-gradient-to-br from-indigo-950 via-purple-900 to-black', panelBg: 'bg-indigo-950/80', border: 'border-purple-400/50', textMain: 'text-purple-50', textAccent: 'text-fuchsia-400', textHighlight: 'text-yellow-400', button: 'bg-purple-600 hover:bg-purple-500', glow: 'shadow-[0_0_20px_rgba(192,38,211,0.4)]' },
   { id: 7, name: 'Deep Ocean', appBg: 'bg-gradient-to-br from-blue-950 via-cyan-900 to-black', panelBg: 'bg-sky-950/80', border: 'border-sky-400/50', textMain: 'text-sky-50', textAccent: 'text-sky-400', textHighlight: 'text-white', button: 'bg-sky-600 hover:bg-sky-500', glow: 'shadow-[0_0_20px_rgba(56,189,248,0.4)]' },
-  { id: 8, name: 'Crystal Glass Edition', appBg: 'bg-gradient-to-br from-indigo-900 via-purple-800 to-white/10', panelBg: 'bg-white/10 backdrop-blur-20 border border-white/20', border: 'border-white/30', textMain: 'text-white', textAccent: 'text-indigo-200', textHighlight: 'text-white font-black drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]', button: 'bg-white/20 hover:bg-white/30 text-white border border-white/30', glow: 'shadow-[0_0_20px_rgba(224,224,224,0.4)]' }
+  { id: 8, name: 'Crystal Glass Edition', appBg: 'bg-gradient-to-br from-indigo-900 via-purple-800 to-white/10', panelBg: 'bg-white/10 backdrop-blur-20 border border-white/20', border: 'border-white/30', textMain: 'text-white', textAccent: 'text-indigo-200', textHighlight: 'text-white font-black drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]', button: 'bg-white/20 hover:bg-white/30 text-white border border-white/30', glow: 'shadow-[0_0_20px_rgba(224,224,224,0.4)]' },
+  // ── 4 Elite AI-Digital Themes ───────────────────────────────────────────────
+  { id: 9,  name: '🔥 Amber Void',       accentRgb: '255,140,0',   appBg: 'bg-[#080808]',                                                              panelBg: 'bg-[#111]/95',          border: 'border-[#FF8C00]/55',   textMain: 'text-orange-50',   textAccent: 'text-[#FF8C00]',   textHighlight: 'text-amber-400 font-black',           button: 'bg-[#FF8C00] hover:bg-orange-400 text-black font-black',                                           glow: 'shadow-[0_0_22px_rgba(255,140,0,0.55)]'         },
+  { id: 10, name: '🧪 Toxic Cyber',      accentRgb: '57,255,20',   appBg: 'bg-gradient-to-br from-slate-950 via-[#050f05] to-slate-950',               panelBg: 'bg-slate-950/95',       border: 'border-[#39FF14]/35',   textMain: 'text-slate-200',   textAccent: 'text-[#39FF14]',   textHighlight: 'text-[#39FF14] font-black font-mono', button: 'bg-[#39FF14]/15 hover:bg-[#39FF14]/30 text-[#39FF14] border border-[#39FF14]/50 font-mono',        glow: 'shadow-[0_0_20px_rgba(57,255,20,0.4)]'          },
+  { id: 11, name: '🩸 Blood Protocol',   accentRgb: '200,0,0',     appBg: 'bg-[#000000]',                                                              panelBg: 'bg-[#0a0000]/90',       border: 'border-red-700/55',     textMain: 'text-red-50',      textAccent: 'text-red-500',     textHighlight: 'text-red-300 font-bold',              button: 'bg-red-950 hover:bg-red-900 text-red-200 border border-red-700/60',                                glow: 'shadow-[0_0_22px_rgba(200,0,0,0.5)]'            },
+  { id: 12, name: '🌌 Obsidian Stealth', accentRgb: '203,213,225', appBg: 'bg-[#000000]',                                                              panelBg: 'bg-white/[0.03]',       border: 'border-white/[0.08]',   textMain: 'text-slate-300',   textAccent: 'text-slate-400',   textHighlight: 'text-white font-bold',                button: 'bg-white/[0.07] hover:bg-white/[0.14] text-slate-200 border border-white/[0.1]',                   glow: 'shadow-[0_0_14px_rgba(203,213,225,0.14)]'       },
+  // ────────────────────────────────────────────────────────────────────────────
 ];
 
 type ViewState = 'users' | 'workers' | 'expenses' | 'financials' | 'analytics';
@@ -187,6 +241,13 @@ export default function ClickDashboard() {
   const [aiContext, setAiContext] = useState<AiContextType>({ status: 'IDLE', targetName: '', intent: 'DETAIL' });
   const chatEndRef = useRef<HTMLDivElement>(null);
   const saveDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Per-row debounce timers & visual indicators (Tasks 2-4)
+  const rowSaveTimersRef = useRef<Map<string | number, ReturnType<typeof setTimeout>>>(new Map());
+  const [savingRowIds, setSavingRowIds] = useState<Set<string | number>>(new Set());
+
+  // ── Task 4: Sound alert tracking — prevent double-firing ─────────────────
+  const warnedRowIds  = useRef<Set<string | number>>(new Set()); // beeped for 10-min warning
+  const alertedRowIds = useRef<Set<string | number>>(new Set()); // spoken for time-over
   // ── Smart Munshi Search ──
   const [showMunshi, setShowMunshi] = useState(false);
   const [munshiQuery, setMunshiQuery] = useState('');
@@ -201,11 +262,16 @@ export default function ClickDashboard() {
   const [statPeriod, setStatPeriod] = useState<StatPeriod>('daily');
   const [now, setNow] = useState(new Date());
   const [graphDate, setGraphDate] = useState(new Date().toISOString().split('T')[0]);
-  const { masterData, setMasterData } = useGlobalData();
-  const [generatorLogs, setGeneratorLogs] = useState([{ id: 1, date: '2026-01-01', desc: 'Petrol 2 Liters', amount: 600 }]);
-  const [teaLogs, setTeaLogs] = useState([{ id: 1, date: '2026-01-01', desc: 'Sugar & Milk', amount: 150 }]);
+  const { masterData, setMasterData, loadMonthData } = useGlobalData();
+  const [generatorLogs, setGeneratorLogs] = useState<{id:number;date:string;desc:string;amount:number}[]>([]);
+  const [teaLogs, setTeaLogs] = useState<{id:number;date:string;desc:string;amount:number}[]>([]);
   const [isPortrait, setIsPortrait] = useState(false);
   const [showRotationOverlay, setShowRotationOverlay] = useState(false);
+
+  // ── Virtualization: track main scroll position for virtual window rendering ──
+  const mainScrollRef = useRef<HTMLElement>(null);
+  const [virtualScrollTop, setVirtualScrollTop] = useState(0);
+  const [viewportH, setViewportH] = useState(800);
 
   // Shimmer is always-on via CSS animation for Crystal Glass theme (no state needed)
 
@@ -214,6 +280,9 @@ export default function ClickDashboard() {
 
   // Ref so the archive effect always reads latest masterData without depending on it
   const masterDataRef = useRef<{ [key: string]: any }>({});
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   useEffect(() => { masterDataRef.current = masterData; }, [masterData]);
 
   // Stable archive function — wrapped in useCallback so its reference never changes,
@@ -310,6 +379,22 @@ export default function ClickDashboard() {
     };
   }, []);
 
+  // ── Scroll tracking for virtualization ──────────────────────────────────────
+  useEffect(() => {
+    const el = mainScrollRef.current;
+    if (!el) return;
+    setViewportH(el.clientHeight);
+    const handler = () => setVirtualScrollTop(el.scrollTop);
+    el.addEventListener('scroll', handler, { passive: true });
+    const onResize = () => setViewportH(el.clientHeight);
+    window.addEventListener('resize', onResize);
+    return () => {
+      el.removeEventListener('scroll', handler);
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
+  // ─────────────────────────────────────────────────────────────────────────────
+
   // --- AUTO-SAVE STATE VARIABLES ---
   const [lastSavedData, setLastSavedData] = useState<{ [key: string]: any }>({});
   const [isAutoSaving, setIsAutoSaving] = useState(false);
@@ -361,20 +446,97 @@ export default function ClickDashboard() {
   }, []);
 
   useEffect(() => {
-    // Stealth debounced auto-save — fires 800ms after last change, no UI blocking
+    // Stealth debounced auto-save — 800ms idle, then deferred to browser idle time
     if (Object.keys(masterData).length === 0 && blockList.length === 0) return;
     if (saveDebounceRef.current) clearTimeout(saveDebounceRef.current);
     saveDebounceRef.current = setTimeout(() => {
       const dataToSave = {
-        masterData: sanitizeMasterData(masterData), // ← sanitize before write
+        masterData: sanitizeMasterData(masterData),
         blockList, adminPin, themeIndex, generatorLogs, teaLogs,
       };
-      localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(dataToSave));
+      // Task 4: push write to browser idle time — zero main-thread blocking
+      const doWrite = () => localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(dataToSave));
+      if (typeof requestIdleCallback !== 'undefined') {
+        requestIdleCallback(doWrite, { timeout: 2000 });
+      } else {
+        setTimeout(doWrite, 0);
+      }
     }, 800);
     return () => {
       if (saveDebounceRef.current) clearTimeout(saveDebounceRef.current);
     };
   }, [masterData, blockList, adminPin, themeIndex, generatorLogs, teaLogs, sanitizeMasterData]);
+
+  // ── Task 2: saveSingleRow — debounced per-row async save ────────────────────
+  // Only the modified row's data is written; the rest of localStorage is untouched.
+  // Runs in browser idle time so typing and scrolling stay perfectly smooth.
+  const saveSingleRow = useCallback((rowId: string | number) => {
+    // Reset this row's debounce timer
+    if (rowSaveTimersRef.current.has(rowId)) {
+      clearTimeout(rowSaveTimersRef.current.get(rowId)!);
+    }
+    // Task 3: show "saving" dot immediately when user starts typing
+    setSavingRowIds(prev => new Set([...prev, rowId]));
+
+    const timer = setTimeout(() => {
+      const doWrite = () => {
+        try {
+          const dateKey = getStorageKey(currentDate, selectedDay);
+          const currentDayData = masterDataRef.current[dateKey];
+          if (!currentDayData) return;
+          const updatedRow = (currentDayData.users || []).find((u: any) => u.id === rowId);
+          // Only persist rows that have a name (same rule as sanitizeMasterData)
+          if (!updatedRow || !updatedRow.name?.trim()) return;
+
+          const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+          if (!raw) return;
+          const db = JSON.parse(raw);
+          if (!db.masterData) db.masterData = {};
+          const storedDay = db.masterData[dateKey] || { users: [], workers: [], expenses: [] };
+          const storedUsers: any[] = Array.isArray(storedDay.users) ? storedDay.users : [];
+          const idx = storedUsers.findIndex((u: any) => u.id === rowId);
+          if (idx >= 0) storedUsers[idx] = updatedRow;
+          else storedUsers.push(updatedRow);
+          db.masterData[dateKey] = { ...storedDay, users: storedUsers };
+          localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(db));
+        } catch (_) { /* silent — global save is the safety net */ }
+
+        // Task 3: hide dot after save completes
+        setSavingRowIds(prev => { const n = new Set(prev); n.delete(rowId); return n; });
+        rowSaveTimersRef.current.delete(rowId);
+      };
+
+      // Task 4: defer to browser idle time — main thread stays free
+      if (typeof requestIdleCallback !== 'undefined') {
+        requestIdleCallback(doWrite, { timeout: 1500 });
+      } else {
+        setTimeout(doWrite, 0);
+      }
+    }, 1000); // 1 s debounce per row
+
+    rowSaveTimersRef.current.set(rowId, timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentDate, selectedDay]);
+
+  // ── Task 1: handleManualSave — neon-gold Save button handler ────────────────
+  const handleManualSave = useCallback(() => {
+    const dataToSave = {
+      masterData: sanitizeMasterData(masterDataRef.current),
+      blockList, adminPin, themeIndex, generatorLogs, teaLogs,
+    };
+    const doWrite = () => {
+      localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(dataToSave));
+      setShowSaveIndicator(true);
+      setTimeout(() => setShowSaveIndicator(false), 2000);
+    };
+    if (typeof requestIdleCallback !== 'undefined') {
+      requestIdleCallback(doWrite, { timeout: 1000 });
+    } else {
+      setTimeout(doWrite, 0);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blockList, adminPin, themeIndex, generatorLogs, teaLogs, sanitizeMasterData]);
+  // ────────────────────────────────────────────────────────────────────────────
 
   // --- AUTO-SAVE EFFECT WITH CHANGE TRACKING ---
   useEffect(() => {
@@ -469,16 +631,45 @@ export default function ClickDashboard() {
   };
 
 
-  useEffect(() => { const timer = setInterval(() => setNow(new Date()), 1000 * 10); return () => clearInterval(timer); }, []);
-
-  // 30-second interval to check all rows for 10-minute warning
+  // Single consolidated timer at 30s — row time-checks use new Date() directly,
+  // so this only triggers the minimal re-renders needed for warning animations.
   useEffect(() => {
-    const tenMinuteCheckInterval = setInterval(() => {
-      // Force a re-render to update the 10-minute warning status for all rows
-      setNow(new Date()); // This will trigger the time-dependent calculations
-    }, 30000); // 30 seconds
+    const timer = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
 
-    return () => clearInterval(tenMinuteCheckInterval);
+  // ── Task 4: Sound alert utilities ────────────────────────────────────────
+  const playBeep = useCallback(() => {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      // Double-beep: 880 Hz then 1100 Hz
+      [0, 0.22].forEach((startOffset, i) => {
+        const osc  = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.type      = 'sine';
+        osc.frequency.value = i === 0 ? 880 : 1100;
+        gain.gain.setValueAtTime(0.18, ctx.currentTime + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + 0.18);
+        osc.start(ctx.currentTime + startOffset);
+        osc.stop(ctx.currentTime  + startOffset + 0.2);
+      });
+    } catch (_) { /* AudioContext blocked — silent fail */ }
+  }, []);
+
+  const speakAlert = useCallback((text: string) => {
+    try {
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const utt = new SpeechSynthesisUtterance(text);
+      utt.lang   = 'en-US';
+      utt.rate   = 0.95;
+      utt.pitch  = 1.1;
+      utt.volume = 0.9;
+      window.speechSynthesis.speak(utt);
+    } catch (_) { /* SpeechSynthesis not available — silent fail */ }
   }, []);
 
   // Initialize background sync worker and backup service when component mounts
@@ -503,6 +694,13 @@ export default function ClickDashboard() {
 
   const getStorageKey = (date: Date, day: number) => `${date.getFullYear()}-${date.getMonth()}-${day}`;
   const daysInMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+
+  // Task 5: When the user navigates to a different month, lazy-load that month's
+  // keys from localStorage without re-parsing the entire blob.
+  useEffect(() => {
+    loadMonthData(currentDate.getFullYear(), currentDate.getMonth());
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentDate]);
   const formatMonthYear = (date: Date) => date.toLocaleString('default', { month: 'long', year: 'numeric' }).toUpperCase();
   const changeMonth = (offset: number) => {
     const newDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + offset, 1);
@@ -519,7 +717,18 @@ export default function ClickDashboard() {
   };
   
   const cycleTheme = () => { setThemeIndex((prev) => (prev + 1) % THEMES.length); };
-  const getOverdueMinutes = (timeOutStr: string) => { if (!timeOutStr) return -9999; const timeRegex = /^([0-9]|0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$/; if (!timeRegex.test(timeOutStr)) return -9999; const [inHours, inMinutes] = timeOutStr.split(':').map(Number); const currentHours = now.getHours(); const currentMinutes = now.getMinutes(); let adjustedInHours = inHours; if (currentHours >= 12 && inHours < 12) { adjustedInHours = inHours + 12; } return ((currentHours * 60) + currentMinutes) - ((adjustedInHours * 60) + inMinutes); };
+  // No `now` state dep — reads live time directly so this function never causes
+  // a cascade re-render when the timer ticks. Still accurate per render.
+  const getOverdueMinutes = useCallback((timeOutStr: string) => {
+    if (!timeOutStr) return -9999;
+    const timeRegex = /^([0-9]|0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$/;
+    if (!timeRegex.test(timeOutStr)) return -9999;
+    const [inHours, inMinutes] = timeOutStr.split(':').map(Number);
+    const live = new Date();
+    const currentHours = live.getHours(); const currentMinutes = live.getMinutes();
+    const adjustedInHours = (currentHours >= 12 && inHours < 12) ? inHours + 12 : inHours;
+    return ((currentHours * 60) + currentMinutes) - ((adjustedInHours * 60) + inMinutes);
+  }, []);
 
   // Function to check if a session has 10 minutes or less remaining before timeout
   const getTimeRemainingMinutes = (timeOutStr: string) => {
@@ -657,12 +866,10 @@ export default function ClickDashboard() {
       return e;
     });
 
-    // ── Pad to 200 draft rows (never saved — stripped by sanitizeMasterData) ──
+    // ── Auto-initialize 300 blank draft rows ─────────────────────────────────
     const namedCount = resultData.users.length;
-    const needed = Math.max(0, 200 - namedCount);
+    const needed = Math.max(0, 300 - namedCount);
     if (needed > 0) {
-      // Build a set of all IDs already in use (named rows may have negative IDs
-      // if they were promoted from a draft slot)
       const usedIds = new Set<number>(resultData.users.map((u: any) => u.id as number));
       let nextId = -1;
       const draftRows: any[] = [];
@@ -672,7 +879,8 @@ export default function ClickDashboard() {
         draftRows.push({
           id: nextId,
           no: namedCount + i + 1,
-          cabinNumber: '', name: '', timeIn: '', timeOut: '', amount: '',
+          cabinNumber: '', // Blank — user types manually
+          name: '', timeIn: '', timeOut: '', amount: '',
           isManualAmount: false, isLocked: false, isDraft: true,
         });
         nextId--;
@@ -683,7 +891,58 @@ export default function ClickDashboard() {
 
     return resultData;
   };
-  const currentData = getCurrentData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const currentData = useMemo(() => getCurrentData(), [masterData, archivedData, currentDate, selectedDay, generatorLogs, teaLogs]);
+
+  // Memoized cabin availability — recalculates only when records change
+  const occupiedCabinNumbers = useMemo(() => {
+    const occupied = new Set<number>();
+    for (const u of currentData.users) {
+      const raw = String(u.cabinNumber ?? '').trim();
+      if (!raw) continue;
+      const num = Number(raw); // handles "05" → 5, "5" → 5
+      if (!isNaN(num) && num >= 1 && num <= 30) occupied.add(num);
+    }
+    return occupied;
+  }, [currentData.users]);
+
+  const availableCabins = useMemo(() =>
+    Array.from({ length: 30 }, (_, i) => i + 1).filter(n => !occupiedCabinNumbers.has(n)),
+  [occupiedCabinNumbers]);
+
+  // Fires whenever the 30-second timer ticks (or currentData changes)
+  // — checks each named row and triggers the correct alert exactly once
+  // Placed AFTER currentData declaration to satisfy block-scope rules
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    currentData.users.forEach((u: any) => {
+      if (!u.name || u.isDraft) return;
+      const rem     = getTimeRemainingMinutes(u.timeOut);
+      const overdue = getOverdueMinutes(u.timeOut);
+      const id      = u.id;
+
+      // 10-minute beep — fires once per row
+      if (rem > 0 && rem <= 10 && !warnedRowIds.current.has(id)) {
+        warnedRowIds.current.add(id);
+        playBeep();
+      }
+
+      // Time-over speech — fires once per row, only if row has a name
+      if (overdue >= 0 && !alertedRowIds.current.has(id)) {
+        alertedRowIds.current.add(id);
+        const name = u.name.split(' ')[0]; // first name only
+        speakAlert(`Time over. ${name}, please finalize.`);
+      }
+
+      // Reset alert if row is cleared
+      if (!u.timeOut || u.timeOut.trim() === '') {
+        warnedRowIds.current.delete(id);
+        alertedRowIds.current.delete(id);
+      }
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now, currentData.users]);
+
   const [selectedIds, setSelectedIds] = useState(new Set());
   const updateMasterData = (field: string, newData: any) => { const key = getStorageKey(currentDate, selectedDay); setMasterData(prev => ({ ...prev, [key]: { ...getCurrentData(), [field]: newData } })); };
 
@@ -796,59 +1055,55 @@ export default function ClickDashboard() {
       }
     }
   };
-  const updateUser = (id: any, field: string, value: any) => {
+  const updateUser = useCallback((id: any, field: string, value: any) => {
     if (field === 'name' && value.trim() !== '') {
       const isBlocked = blockList.some(badName => value.toLowerCase() === badName.toLowerCase());
       if (isBlocked) { setPoliceAlert(true); return; }
-
-      // Update today's names when a name is entered
       updateTodayNames(value);
     }
     const user = currentData.users.find((u:any) => u.id === id);
-    if (user && user.isLocked && field !== 'cabinNumber') return;
+    // Partial lock: only name & amount are protected; cabin/timeIn/timeOut remain editable
+    if (user && user.isLocked && (field === 'name' || field === 'amount')) return;
 
-    // If updating the amount field, set isManualAmount to true
     const newUsers = currentData.users.map((u: any) => {
       if (u.id === id) {
         const updatedUser = { ...u, [field]: value };
-        // If the user is manually entering an amount, set isManualAmount to true
-        if (field === 'amount' && value !== '') {
-          updatedUser.isManualAmount = true;
-        }
-        // If the user clears the amount, reset isManualAmount to false
-        if (field === 'amount' && value === '') {
-          updatedUser.isManualAmount = false;
-        }
-
+        if (field === 'amount' && value !== '') updatedUser.isManualAmount = true;
+        if (field === 'amount' && value === '') updatedUser.isManualAmount = false;
         return updatedUser;
       }
       return u;
     });
     updateMasterData('users', newUsers);
-  };
+    saveSingleRow(id); // Task 2: per-row async save + Task 3: visual indicator
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blockList, currentData.users, saveSingleRow]);
 
-  // Freeze row as soon as Amount is filled (Enter or blur on amount field)
-  const checkAndLockRow = (id: any) => {
+  // Partial-lock row when both Name AND Amount are filled (blur or Enter)
+  const checkAndLockRow = useCallback((id: any) => {
     const user = currentData.users.find((u: any) => u.id === id);
     if (!user) return;
+    // Require BOTH name and amount to trigger entry lock
+    const hasName   = user.name   && String(user.name).trim()   !== '';
+    const hasAmount = user.amount && String(user.amount).trim() !== '';
+    if (!hasName || !hasAmount) return;
 
+    let didLock = false;
     const newUsers = currentData.users.map((u: any) => {
       if (u.id === id) {
-        // Freeze when amount is non-empty (regardless of timeOut)
-        if (u.amount && u.amount.trim() !== '') {
-          // Append to Munshi monthly index on first lock (skip re-locks)
-          if (!u.isLocked && u.name && u.name.trim()) {
-            const dateKey = getStorageKey(currentDate, selectedDay);
-            appendMunshiRecord(u, dateKey);
-          }
-          return { ...u, isLocked: true };
+        if (!u.isLocked && u.name && u.name.trim()) {
+          appendMunshiRecord(u, getStorageKey(currentDate, selectedDay));
+          didLock = true;
         }
+        return { ...u, isLocked: true };
       }
       return u;
     });
-
     updateMasterData('users', newUsers);
-  };
+    // Task 4: immediate save the moment the row locks
+    if (didLock) saveSingleRow(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentData.users, currentDate, selectedDay, saveSingleRow]);
 
   const toggleSelect = (id: any) => { const newSelected = new Set(selectedIds); if (newSelected.has(id)) newSelected.delete(id); else newSelected.add(id); setSelectedIds(newSelected); };
   const updateWorker = (id: any, field: string, value: any) => { const newWorkers = currentData.workers.map((w: any) => w.id === id ? { ...w, [field]: value === '' ? 0 : Number(value) } : w); updateMasterData('workers', newWorkers); };
@@ -1124,7 +1379,7 @@ export default function ClickDashboard() {
       <button onClick={() => setShowChangePassModal(true)} className="absolute top-4 right-4 bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1 rounded-full text-xs font-bold border border-slate-600 flex items-center gap-1 z-50">⚙️ Pass</button>
       <div className="text-center mb-8 animate-in zoom-in duration-1000">
         <h1 className="text-3xl md:text-5xl font-black mb-2 text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-cyan-500 to-purple-600 drop-shadow-[0_0_15px_rgba(255,255,255,0.5)] tracking-tighter">FINANCIAL HQ</h1>
-        <p className={`text-sm font-bold tracking-[0.2em] uppercase text-orange-400`}>Welcome Mr. <span className="text-white font-black">Zahid ImAm</span></p>
+        <p className={`text-sm font-bold tracking-[0.2em] uppercase text-orange-400`}>Welcome, <span className="text-white font-black">Owner</span></p>
       </div>
       <div className="mb-4 flex flex-col items-center gap-3">
         <button
@@ -1256,29 +1511,30 @@ export default function ClickDashboard() {
     </div>
   )};
   const renderCabinsLeftCounter = () => {
-    // Collect occupied cabin numbers (1-30 range only)
-    const occupiedCabinNumbers = new Set(
-      currentData.users
-        .filter((user: any) => user.cabinNumber && user.cabinNumber.trim() !== '')
-        .map((user: any) => parseInt(user.cabinNumber))
-        .filter((num: number) => !isNaN(num) && num >= 1 && num <= 30)
-    );
+    const occupied = occupiedCabinNumbers.size;
+    const available = 30 - occupied;
+    const displayAvailable = availableCabins.slice(0, 30);
 
     return (
       <div className={`border-b ${t.border} py-2 px-4 shrink-0 glass-panel`}>
+        <div className="flex items-center gap-4 mb-1.5">
+          <span className={`text-xs font-black ${t.textAccent}`}>{available}<span className="font-normal text-slate-500">/30</span> <span className="text-slate-400 font-normal">available</span></span>
+          {occupied > 0 && <span className="text-[10px] text-orange-400 font-bold">{occupied} occupied</span>}
+        </div>
         <div className="flex gap-1 flex-wrap">
-          {Array.from({ length: 30 }, (_, i) => i + 1).map(cabinNum => {
-            const isOccupied = occupiedCabinNumbers.has(cabinNum);
-            return (
-              <div
-                key={cabinNum}
-                style={{ visibility: isOccupied ? 'hidden' : 'visible' }}
-                className={`w-8 h-8 flex items-center justify-center text-xs font-bold rounded-[4px] border transition-all duration-300 ${t.textHighlight} ${t.button} bg-opacity-20 border-white/50 ${t.glow}`}
-              >
-                {cabinNum}
-              </div>
-            );
-          })}
+          {displayAvailable.map(cabinNum => (
+            <div
+              key={cabinNum}
+              className={`w-7 h-7 flex items-center justify-center text-[10px] font-bold rounded-[4px] border transition-all duration-300 ${t.textHighlight} ${t.button} bg-opacity-20 border-white/50 ${t.glow}`}
+            >
+              {cabinNum}
+            </div>
+          ))}
+          {availableCabins.length > 30 && (
+            <div className={`h-7 px-2 flex items-center justify-center text-[10px] font-bold rounded-[4px] border border-white/20 ${t.textAccent} opacity-60`}>
+              +{availableCabins.length - 30} more
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1294,7 +1550,7 @@ export default function ClickDashboard() {
           <span className="text-[7px] text-yellow-700/60 uppercase tracking-widest font-bold">rough</span>
         </div>
         {notes.map((note: any) => (
-          <div key={note.id} className="h-12 mx-0.5 my-2 flex items-center gap-0.5">
+          <div key={note.id} className="h-10 mx-0.5 my-1 flex items-center gap-0.5">
             <input type="text" value={note.a} onChange={(e) => updateNote(note.id, 'a', e.target.value)} className={inputCls} placeholder="·" maxLength={12} />
             <input type="text" value={note.b} onChange={(e) => updateNote(note.id, 'b', e.target.value)} className={inputCls} placeholder="·" maxLength={12} />
           </div>
@@ -1304,11 +1560,26 @@ export default function ClickDashboard() {
   };
 
   const renderUserBlock = (start: number, end: number, noteField: 'a' | 'b' = 'a') => {
+    // ── Virtual Window Engine ─────────────────────────────────────────────────
+    const ITEM_H = 40; // h-10 (40px), no my margins
+    const GRID = "grid grid-cols-[5%_8%_25%_12%_12%_10%_15%_13%] items-center w-full";
+    const VIRT_BUFFER = 6; // extra rows rendered above & below viewport
     const notes = (currentData as any).notes || Array.from({ length: 150 }, (_: any, i: number) => ({ id: i + 1, a: '', b: '' }));
+    const allRows = currentData.users.slice(start, end);
+    const rowCount = allRows.length;
+    const visStart = Math.max(0, Math.floor(virtualScrollTop / ITEM_H) - VIRT_BUFFER);
+    const visEnd   = Math.min(rowCount, Math.ceil((virtualScrollTop + viewportH) / ITEM_H) + VIRT_BUFFER);
+    const topPad    = visStart * ITEM_H;
+    const bottomPad = Math.max(0, (rowCount - visEnd) * ITEM_H);
+    // ─────────────────────────────────────────────────────────────────────────
     return (
-    <div className={`${t.panelBg} backdrop-blur-sm overflow-hidden`} style={{ tableLayout: 'fixed', width: '100%' }}>
-      <div className={`flex font-bold text-[10px] uppercase p-2 sticky top-0 z-10 ${t.panelBg} ${t.textAccent}`} style={{paddingBottom: '8px', display: 'flex', width: '100%'}}><div className="text-center" style={{width: '7%'}}>No</div><div className="text-center" style={{width: '7%'}}>Cabin</div><div className="px-1" style={{width: '28%'}}>NAME</div><div className="text-center" style={{width: '11%'}}>In</div><div className="text-center" style={{width: '11%'}}>Out</div><div className="text-center text-cyan-400" style={{width: '12%'}}>DUR</div><div className="text-right" style={{width: '12%'}}>Amt</div><div className="text-center text-yellow-600/70" style={{width: '12%'}}>~</div></div>
-      {currentData.users.slice(start, end).map((user: any, sliceIndex: number) => {
+    <div className={`${t.panelBg} backdrop-blur-sm max-w-full overflow-x-hidden`}>
+      {/* Sticky column headers */}
+      <div className={`${GRID} font-bold text-[10px] uppercase py-1 sticky top-0 z-10 ${t.panelBg} ${t.textAccent}`}><div className="text-center">No</div><div className="text-center">Cabin</div><div className="px-1">NAME</div><div className="text-center">In</div><div className="text-center">Out</div><div className="text-center text-cyan-400">DUR</div><div className="text-right pr-1">Amt</div><div className="hidden sm:block text-center text-yellow-600/70">~</div></div>
+      {/* Virtual top spacer — maintains scroll height for off-screen rows above */}
+      {topPad > 0 && <div style={{ height: topPad }} aria-hidden="true" />}
+      {allRows.slice(visStart, visEnd).map((user: any, idx: number) => {
+        const sliceIndex = visStart + idx; // absolute index within this column
         const rowNote = notes[sliceIndex] || { id: sliceIndex + 1, a: '', b: '' };
         const isSelected = selectedIds.has(user.id);
         const overdueMinutes = getOverdueMinutes(user.timeOut);
@@ -1330,7 +1601,10 @@ export default function ClickDashboard() {
 
         // For the row class, we distinguish between locked due to timeout and locked due to both fields filled
         const isLockedByTimeout = isTimeUp;
-        const isLockedByFields = user.isLocked && user.amount && user.amount.trim() !== '';
+        // isLockedByFields: row visually styled as locked (bg, row-spring, etc.)
+        const isLockedByFields = user.isLocked && user.name && user.name.trim() !== '' && user.amount && String(user.amount).trim() !== '';
+        // isEntryLocked: partial lock — only Name + Amount inputs are disabled
+        const isEntryLocked = isLockedByFields;
         const isLocked = isLockedByTimeout || isLockedByFields;
 
         const isDraft = !!user.isDraft;
@@ -1340,45 +1614,39 @@ export default function ClickDashboard() {
         // Determine if this is an active/live session - NEW LOGIC: Name is not empty AND Time Out is empty
         const isActiveSession = user.name && user.name.trim() !== '' && (!user.timeOut || user.timeOut.trim() === '');
 
-        let rowClass = `flex items-center text-sm h-12 cursor-pointer transition-all duration-300 rounded-xl mx-1 my-2 shadow-2xl overflow-hidden `;
+        let rowClass = `${GRID} text-sm h-10 cursor-pointer transition-all duration-200 overflow-hidden border-b border-white/[0.04] `;
 
-        // Apply warning animations first, then override with locked state if needed
+        // Apply warning/lock states in priority order
         if (isArchived) {
+            // Archived rows — muted, no animation
             rowClass += 'bg-slate-800/70 text-slate-400 font-normal opacity-80';
-        } // Different style for archived rows
-        else if (showTenMinuteWarning) {
-            rowClass += 'animate-neon-warning text-orange-300'; // NEW: 10-minute warning animation with neon orange glow
-            // Add locked appearance if also locked, but keep the animation
-            if (isLockedByFields) {
-                rowClass += ' bg-slate-800/90 opacity-95 font-bold';
-            } else if (isLockedByTimeout) {
-                rowClass += ' bg-red-900/80 text-white opacity-95 font-bold';
-            }
-        }
-        else if (isWarning) {
-            rowClass += 'animate-warning text-yellow-200';
-            // Add locked appearance if also locked, but keep the animation
-            if (isLockedByFields) {
-                rowClass += ' bg-slate-800/90 opacity-95 font-bold';
-            } else if (isLockedByTimeout) {
-                rowClass += ' bg-red-900/80 text-white opacity-95 font-bold';
-            }
         }
         else if (isLockedByTimeout) {
-            rowClass += 'bg-red-900/80 text-white font-bold opacity-95';
+            // Task 2 & 3: FULL FREEZE — stable dark steel, no blink, lock icon
+            rowClass += 'frozen-row text-zinc-500 font-bold';
+        }
+        else if (showTenMinuteWarning) {
+            // Task 1: 10-minute amber blink warning
+            rowClass += 'animate-blink-amber text-amber-200 font-bold';
+            if (isLockedByFields) rowClass += ' opacity-95';
+        }
+        else if (isWarning) {
+            // ~0-2 min remaining — orange neon pulse (existing, unchanged)
+            rowClass += 'animate-neon-warning text-orange-300';
+            if (isLockedByFields) rowClass += ' bg-slate-800/90 opacity-95 font-bold';
         }
         else if (isLockedByFields) {
             rowClass += 'bg-slate-800/90 text-slate-300 font-bold opacity-95';
-        } // Disabled look for locked rows
+        }
         else if (isSelected) {
             rowClass += 'bg-cyan-900/40';
         }
         else if (isActiveSession) {
             rowClass += 'bg-emerald-900/30';
-        } // Subtle background for active sessions
+        }
         else if (isDraft) {
             rowClass += 'bg-transparent border border-white/[0.04] focus-within:border-cyan-500/40 focus-within:ring-1 focus-within:ring-inset focus-within:ring-cyan-500/20 hover:border-white/[0.08]';
-        } // Empty draft row — barely visible until focused
+        }
         else {
             rowClass += 'bg-slate-900/50 hover:bg-slate-800/60';
         }
@@ -1389,7 +1657,15 @@ export default function ClickDashboard() {
         }
 
         return (
-          <div key={isDraft ? `draft-${user.id}` : user.id} className={`${rowClass} group relative`} style={{ display: 'flex', width: '100%', tableLayout: 'fixed' }}>
+          <div key={isDraft ? `draft-${user.id}` : user.id} className={`${rowClass} group relative cv-row${isLockedByFields ? ' row-spring' : ''}`}>
+            {/* Task 3: per-row saving indicator — green pulse dot */}
+            {savingRowIds.has(user.id) && (
+              <span
+                title="Saving…"
+                className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-green-400 z-20 pointer-events-none"
+                style={{ boxShadow: '0 0 6px rgba(74,222,128,0.9)', animation: 'pulse 1s ease-in-out infinite' }}
+              />
+            )}
             {/* Shimmer overlay — Crystal Glass Edition only, CSS-driven */}
             {themeIndex === 8 && (
               <div className="absolute inset-0 shimmer"></div>
@@ -1401,32 +1677,47 @@ export default function ClickDashboard() {
                 ONLINE
               </div>
             )}
-            <div onClick={() => !isLockedByFields && !isDraft && toggleSelect(user.id)} className={`text-center font-mono`} style={{width: '7%', color: isDraft ? 'rgba(100,116,139,0.25)' : (isSelected || isLockedByFields ? 'white' : undefined), fontWeight: isSelected || isLockedByFields ? 'bold' : undefined}}>
+            <div onClick={() => !isLockedByFields && !isDraft && toggleSelect(user.id)} className={`relative text-center font-mono`} style={{color: isDraft ? 'rgba(100,116,139,0.25)' : (isSelected || isLockedByFields ? 'white' : undefined), fontWeight: isSelected || isLockedByFields ? 'bold' : undefined}}>
               {user.no}
-              {isArchived && <span className="ml-1 text-xs">📋</span>} {/* Indicator for archived rows */}
+              {isArchived && <span className="ml-1 text-xs">📋</span>}
+              {/* Task 3: Admin unlock — only visible on hover when partially locked */}
+              {isEntryLocked && !isLockedByTimeout && (
+                <button
+                  title="Admin Unlock (Zahid ImAm)"
+                  className="absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center text-[9px] opacity-0 group-hover:opacity-100 transition-opacity z-30 rounded-full bg-amber-500/20 hover:bg-amber-500/40 border border-amber-500/40"
+                  onClick={(e) => { e.stopPropagation(); setAuthAction({ type: 'UNLOCK_ROW', id: user.id }); setShowAuthModal(true); }}
+                >🔓</button>
+              )}
             </div>
             <input
               id={`cabinNumber-${user.id}`}
-              className={`bg-transparent text-center text-lg font-bold focus:outline-none placeholder-slate-700 ${isLockedByFields ? 'ring-1 ring-inset ring-slate-500/60 rounded text-slate-200' : ''}`}
-              placeholder="--"
+              disabled={isLockedByTimeout}
+              className={`bg-transparent text-center text-sm font-bold focus:outline-none placeholder-slate-700/50 disabled:cursor-not-allowed border-b ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : isEntryLocked ? 'border-yellow-500/40 text-slate-200' : 'border-white/5 focus:border-white/20'}`}
+              placeholder="No."
               value={user.cabinNumber}
+              autoComplete="one-time-code"
+              spellCheck={false}
+              data-lpignore="true"
+              name={`cabin-${user.id}`}
               onChange={(e) => {
                 const value = e.target.value;
-                // Validate that it's a number between 1 and 30 with max 2 digits
-                if (value === '' || (/^\d{1,2}$/.test(value) && parseInt(value) >= 1 && parseInt(value) <= 30)) {
+                if (value === '' || (/^\d{1,2}$/.test(value) && Number(value) >= 1 && Number(value) <= 30)) {
                   updateUser(user.id, 'cabinNumber', value);
                 }
               }}
               onKeyDown={(e) => handleUniversalKeyDown(e, user.id, 'cabinNumber', currentData.users, 'users')}
-              style={{ width: '7%' }}
             />
-            <div className="relative name-input-wrapper" style={{ width: '28%' }}>
+            <div className="relative name-input-wrapper min-w-0">
               <input
-                disabled={isLockedByFields}  // Only disable if locked by both fields
+                disabled={isLockedByTimeout || isEntryLocked}
                 id={`name-${user.id}`}
-                className={`w-full bg-transparent px-1 text-lg font-bold focus:outline-none ${isLockedByFields ? 'cursor-not-allowed' : ''} ${isConflict ? 'text-white' : (isActiveSession ? 'text-emerald-400' : t.textMain)} ${isActiveSession ? t.glow : ''}`}
+                className={`w-full px-1 text-sm font-bold focus:outline-none border-b ${(isLockedByTimeout || isEntryLocked) ? 'cursor-not-allowed' : ''} ${isLockedByTimeout ? 'bg-transparent text-zinc-600 border-transparent' : isEntryLocked ? 'bg-transparent text-slate-300 border-yellow-500/30' : 'bg-transparent border-white/5 focus:border-white/20 ' + (isConflict ? 'text-white' : isActiveSession ? 'text-emerald-400' : t.textMain)} ${!isEntryLocked && isActiveSession ? t.glow : ''}`}
                 placeholder="Name"
                 value={user.name}
+                autoComplete="one-time-code"
+                spellCheck={false}
+                data-lpignore="true"
+                name={`name-${user.id}`}
                 onChange={(e) => {
                   // Auto-capitalize first letter of each word
                   let value = e.target.value;
@@ -1440,7 +1731,7 @@ export default function ClickDashboard() {
                 }}
                 onKeyDown={(e) => handleUniversalKeyDown(e, user.id, 'name', currentData.users, 'users')}
                 onFocus={() => filterSuggestions(user.name, user.id)}
-                style={{ width: '100%' }}
+                onBlur={() => checkAndLockRow(user.id)}
               />
 
               {/* Suggestions dropdown - only show for the active input */}
@@ -1463,29 +1754,35 @@ export default function ClickDashboard() {
               )}
             </div>
             <input
-              disabled={isLockedByFields}
+              disabled={isLockedByTimeout}
               id={`timeIn-${user.id}`}
-              className="bg-transparent text-center text-base font-bold text-slate-400 focus:outline-none placeholder-slate-700 font-mono disabled:cursor-not-allowed disabled:text-white"
+              className={`bg-transparent w-full text-center text-xs font-mono font-bold focus:outline-none border-b placeholder-slate-700/50 disabled:cursor-not-allowed ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : 'text-orange-400/80 border-white/5 focus:border-orange-400/40'}`}
               placeholder="--:--"
               value={user.timeIn}
+              autoComplete="one-time-code"
+              spellCheck={false}
+              data-lpignore="true"
+              name={`timein-${user.id}`}
               onChange={(e) => updateUser(user.id, 'timeIn', e.target.value)}
               onKeyDown={(e) => handleUniversalKeyDown(e, user.id, 'timeIn', currentData.users, 'users')}
-              style={{ width: '11%' }}
             />
             <input
-              disabled={isLockedByFields}
+              disabled={isLockedByTimeout}
               id={`timeOut-${user.id}`}
-              className={`bg-transparent text-center text-base font-bold focus:outline-none placeholder-slate-700 font-mono disabled:cursor-not-allowed disabled:text-white ${!isLockedByFields && isWarning ? 'text-red-400 font-black' : 'text-slate-400'}`}
+              className={`bg-transparent w-full text-center text-xs font-mono font-bold focus:outline-none border-b placeholder-slate-700/50 disabled:cursor-not-allowed ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : isWarning ? 'text-red-400 border-red-500/40' : 'text-orange-400/80 border-white/5 focus:border-orange-400/40'}`}
               placeholder="--:--"
               value={user.timeOut}
+              autoComplete="one-time-code"
+              spellCheck={false}
+              data-lpignore="true"
+              name={`timeout-${user.id}`}
               onChange={(e) => updateUser(user.id, 'timeOut', e.target.value)}
               onBlur={() => checkAndLockRow(user.id)}
               onKeyDown={(e) => { if (e.key === 'Enter') checkAndLockRow(user.id); handleUniversalKeyDown(e, user.id, 'timeOut', currentData.users, 'users') }}
-              style={{ width: '11%' }}
             />
             {/* DUR — Dedicated duration display column */}
             {(() => { const dur = calculateTotalTime(user.timeIn, user.timeOut); return (
-            <div className="flex items-center justify-center" style={{ width: '12%' }}>
+            <div className="flex items-center justify-center">
               {dur ? (
                 <span className="text-cyan-400 text-xs font-black tracking-wide bg-cyan-500/10 border border-cyan-500/30 rounded px-1.5 py-0.5 leading-none">{dur}</span>
               ) : (
@@ -1493,44 +1790,60 @@ export default function ClickDashboard() {
               )}
             </div>
             );})()}
-            <div className="amount-cell-wrapper relative" style={{ width: '12%', paddingLeft: '6px', paddingRight: '6px', boxSizing: 'border-box' }}>
+            <div className="amount-cell-wrapper relative px-1">
               <input
-                disabled={isLockedByTimeout || isLockedByFields}
+                disabled={isLockedByTimeout || isEntryLocked}
                 id={`amount-${user.id}`}
                 type="number"
-                className={`w-[100%] bg-transparent text-center text-lg font-black focus:outline-none placeholder-slate-700 disabled:cursor-not-allowed disabled:text-white ${(isLockedByTimeout || (isLockedByFields && !showTenMinuteWarning && !isWarning)) ? '' : t.textHighlight}`}
+                className={`w-full text-center text-sm font-mono font-black focus:outline-none border-b placeholder-slate-700/50 disabled:cursor-not-allowed ${isLockedByTimeout ? 'bg-transparent text-zinc-600 border-transparent' : isEntryLocked ? 'bg-transparent text-orange-300 border-yellow-500/30' : 'bg-transparent border-white/5 focus:border-orange-400/40 ' + (showTenMinuteWarning || isWarning ? '' : 'text-orange-400')}`}
                 placeholder="0"
                 value={user.amount}
+                autoComplete="one-time-code"
+                spellCheck={false}
+                data-lpignore="true"
+                name={`amount-${user.id}`}
                 onChange={(e) => updateUser(user.id, 'amount', e.target.value)}
                 onBlur={() => checkAndLockRow(user.id)}
                 onKeyDown={(e) => { if (e.key === 'Enter') checkAndLockRow(user.id); handleUniversalKeyDown(e, user.id, 'amount', currentData.users, 'users') }}
-                style={{ width: '100%' }}
               />
             </div>
             {/* Rough Note box — manual scratch pad, no effect on calculations */}
-            <div style={{ width: '12%', paddingLeft: '4px', paddingRight: '4px', boxSizing: 'border-box' }} className="flex items-center">
-              <input
-                type="text"
-                value={rowNote[noteField]}
-                onChange={(e) => updateNote(rowNote.id, noteField, e.target.value)}
-                className="w-full bg-black/20 border border-dotted border-yellow-700/40 text-yellow-400/80 text-center focus:outline-none focus:border-yellow-500 rounded-sm placeholder-yellow-900/40 font-mono"
-                placeholder="~"
-                maxLength={6}
-                style={{
-                  fontSize: '12px',       // locked — never inherits parent font-bold or size changes
-                  lineHeight: '1',        // fixed line-height prevents vertical shift on freeze
-                  height: '28px',         // same as h-7 (1.75rem = 28px), explicit so it can't shift
-                  paddingTop: '0',
-                  paddingBottom: '0',
-                }}
-              />
+            <div className="hidden sm:flex items-center gap-1 px-1">
+              {isLockedByTimeout ? (
+                /* Task 3: lock icon replaces rough note when row is frozen */
+                <span
+                  title="Time Over — Row Frozen"
+                  className="w-full flex items-center justify-center text-base select-none"
+                  style={{ filter: 'grayscale(0.3) drop-shadow(0 0 4px rgba(161,161,170,0.4))' }}
+                >🔒</span>
+              ) : (
+                <input
+                  type="text"
+                  value={rowNote[noteField]}
+                  onChange={(e) => updateNote(rowNote.id, noteField, e.target.value)}
+                  className="w-full bg-black/20 border border-dotted border-yellow-700/40 text-yellow-400/80 text-center focus:outline-none focus:border-yellow-500 rounded-sm placeholder-yellow-900/40 font-mono"
+                  placeholder="~"
+                  maxLength={6}
+                  style={{
+                    fontSize: '12px',
+                    lineHeight: '1',
+                    height: '28px',
+                    paddingTop: '0',
+                    paddingBottom: '0',
+                  }}
+                />
+              )}
             </div>
 
           </div>
         );
       })}
+      {/* Virtual bottom spacer — maintains scroll height for off-screen rows below */}
+      {bottomPad > 0 && <div style={{ height: bottomPad }} aria-hidden="true" />}
     </div>
   )};
+
+  if (!mounted) return null;
 
   return (
     <>
@@ -1546,8 +1859,12 @@ export default function ClickDashboard() {
     )}
 
     <div
-      className={`h-screen flex flex-col ${t.appBg} animate-gradient-bg ${t.textMain} font-sans overflow-hidden relative transition-colors duration-1000 ${showRotationOverlay ? 'hidden' : ''}`}
-      style={{ minHeight: '100vh', touchAction: 'pan-y' }}
+      className={`h-screen flex flex-col ${t.appBg} animate-gradient-bg ${t.textMain} font-sans overflow-hidden relative transition-colors duration-500 ${showRotationOverlay ? 'hidden' : ''}`}
+      style={{
+        minHeight: '100vh', touchAction: 'pan-y',
+        // Task 3: per-theme accent RGB for CSS variable-driven neon focus glow
+        '--accent-rgb': (t as any).accentRgb ?? '34,211,238',
+      } as React.CSSProperties}
       onClick={(e) => {
         // Close both panels when clicking on main content area (but not on child elements)
         if (e.target === e.currentTarget) {
@@ -1564,10 +1881,21 @@ export default function ClickDashboard() {
           <div className="shrink-0 z-20">{renderMonthNavigator()}</div>
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 overflow-hidden"><div className="animate-bounce-text flex items-center"><h1 className="text-3xl md:text-5xl font-black tracking-tightest italic text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-orange-500 to-yellow-400 drop-shadow-[0_0_12px_rgba(255,140,0,0.6)] transform skew-x-[-10deg] px-4 opacity-70">⚡ WELCOME SPIDER STATION ⚡</h1></div></div>
           <div className={`flex items-center gap-6 z-20 ${t.panelBg} pl-6 pr-2 rounded-l-2xl border-l ${t.border} py-1 shadow-xl`}>
+             <BrightnessControl />
              <button onClick={cycleTheme} className={`w-10 h-10 rounded-full ${t.button} shadow-lg border border-white/20 flex items-center justify-center text-lg hover:scale-110 transition-transform active:rotate-180 duration-500`} title="Switch Theme">🎨</button>
-             <div className="flex flex-col items-end justify-center border-r border-slate-600 pr-6 mr-2">
-               <span className="text-[10px] text-slate-400 uppercase tracking-[0.4em] leading-none mb-1">Owner</span>
-               <span className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-br from-orange-300 via-orange-500 to-orange-700 drop-shadow-[0_2px_8px_rgba(255,120,0,0.7)] font-sans leading-none tracking-widest filter contrast-125">Zahid ImAm</span>
+             <div className="flex items-center gap-3">
+               {/* Neon-Gold Manual Save button */}
+               <button
+                 onClick={handleManualSave}
+                 title="Save Now"
+                 className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border border-yellow-500/70 text-yellow-400 hover:bg-yellow-500/10 hover:border-yellow-400 transition-all duration-200 shadow-[0_0_8px_rgba(234,179,8,0.3)] hover:shadow-[0_0_16px_rgba(234,179,8,0.7)] active:scale-95"
+               >
+                 💾 <span className="hidden sm:inline">Save</span>
+               </button>
+               <div className="flex flex-col items-end justify-center border-r border-slate-600 pr-4 mr-0">
+                 <span className="text-[10px] text-slate-400 uppercase tracking-[0.4em] leading-none mb-1">Owner</span>
+                 <span className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-br from-orange-300 via-orange-500 to-orange-700 drop-shadow-[0_2px_8px_rgba(255,120,0,0.7)] font-sans leading-none tracking-widest filter contrast-125">Zahid ImAm</span>
+               </div>
              </div>
              {currentView === 'workers' && <div className="text-right"><p className="text-[9px] text-slate-400 uppercase tracking-widest leading-none mb-1">Payable</p><p className={`text-xl font-mono font-black leading-none ${t.textAccent}`}>{totalPayable.toLocaleString()} <span className="text-[10px] text-slate-500">PKR</span></p></div>}
              {currentView === 'expenses' && <div className="text-right"><p className="text-[9px] text-slate-400 uppercase tracking-widest leading-none mb-1">Total Exp</p><p className="text-xl font-mono font-black leading-none text-red-400">{totalExpenses.toLocaleString()} <span className="text-[10px] text-slate-500">PKR</span></p></div>}
@@ -1576,7 +1904,7 @@ export default function ClickDashboard() {
 
         {(currentView !== 'financials' && currentView !== 'analytics') && renderCabinsLeftCounter()}
 
-        <main className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar p-2 relative" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <main ref={mainScrollRef as React.RefObject<HTMLElement>} className="flex-1 overflow-y-auto overflow-x-hidden max-h-[calc(100vh-200px)] custom-scrollbar p-2 relative" style={{ WebkitOverflowScrolling: 'touch' }}>
           {currentView === 'users' && (
             <>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start" style={{ width: '100%' }}>
@@ -1690,7 +2018,7 @@ export default function ClickDashboard() {
           {currentView === 'analytics' && renderAnalytics()}
         </main>
 
-        <nav className={`shrink-0 ${t.panelBg} border-t ${t.border} p-2 flex justify-center items-center gap-3 shadow-[0_-5px_20px_rgba(0,0,0,0.8)] z-50 backdrop-blur-md`}>
+        <nav className={`shrink-0 ${t.panelBg} border-t ${t.border} p-2 flex flex-wrap justify-around items-center gap-2 w-full shadow-[0_-5px_20px_rgba(0,0,0,0.8)] z-50 backdrop-blur-md`}>
 
           {/* ── GROUPED: Users + HISAB ── */}
           <div className="flex flex-row items-center gap-1 px-1 py-1 rounded-2xl bg-white/[0.04] border border-white/[0.07]">
@@ -1723,6 +2051,36 @@ export default function ClickDashboard() {
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                 </span>
               )}
+            </Link>
+
+            {/* DIVIDER */}
+            <span className="w-px h-6 bg-white/10 shrink-0" />
+
+            {/* UDHAR — Neon Purple */}
+            <Link
+              href="/udhar"
+              className="relative flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-200
+                text-purple-400/80 hover:text-purple-300 hover:bg-[#A020F0]/10 hover:shadow-[0_0_16px_rgba(160,32,240,0.75)] hover:-translate-y-0.5 border border-transparent hover:border-[#A020F0]/40"
+              title="Udhar Ledger — Credit Tracking"
+            >
+              📒 Udhar
+            </Link>
+
+            {/* DIVIDER */}
+            <span className="w-px h-6 bg-white/10 shrink-0" />
+
+            {/* BRAIN — Indigo Neural */}
+            <Link
+              href="/brain"
+              className="relative flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-200
+                text-indigo-400/90 hover:text-indigo-200 hover:bg-indigo-500/10 shadow-[0_0_15px_rgba(249,115,22,0.5)] hover:shadow-[0_0_22px_rgba(249,115,22,0.8)] hover:-translate-y-0.5 border border-orange-500/30 hover:border-orange-400/60"
+              title="Brain — 10-Year Record Finder"
+            >
+              <span className="relative">
+                🧠
+                <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-indigo-400 animate-ping opacity-80" />
+              </span>
+              Brain
             </Link>
           </div>
 
