@@ -894,17 +894,24 @@ export default function ClickDashboard() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const currentData = useMemo(() => getCurrentData(), [masterData, archivedData, currentDate, selectedDay, generatorLogs, teaLogs]);
 
-  // Memoized cabin availability — recalculates only when records change
+  // Memoized cabin availability — recalculates on record change OR every 30-second tick.
+  // A cabin is only occupied if its row has NOT expired yet.
   const occupiedCabinNumbers = useMemo(() => {
     const occupied = new Set<number>();
     for (const u of currentData.users) {
       const raw = String(u.cabinNumber ?? '').trim();
       if (!raw) continue;
       const num = Number(raw); // handles "05" → 5, "5" → 5
-      if (!isNaN(num) && num >= 1 && num <= 30) occupied.add(num);
+      if (isNaN(num) || num < 1 || num > 30) continue;
+      // If the row has a timeOut and it has already expired, release the cabin
+      if (u.timeOut && u.timeOut.trim() !== '') {
+        const overdue = getOverdueMinutes(u.timeOut);
+        if (overdue >= 0) continue; // expired — cabin is free
+      }
+      occupied.add(num);
     }
     return occupied;
-  }, [currentData.users]);
+  }, [currentData.users, now]); // `now` ticks every 30s → instant UI sync on expiry
 
   const availableCabins = useMemo(() =>
     Array.from({ length: 30 }, (_, i) => i + 1).filter(n => !occupiedCabinNumbers.has(n)),
@@ -2040,6 +2047,7 @@ export default function ClickDashboard() {
             {/* HISAB */}
             <Link
               href="/hisab"
+              prefetch={true}
               className={`relative flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-200
                 text-yellow-400/80 hover:text-yellow-300 hover:bg-yellow-500/10 hover:shadow-[0_0_15px_rgba(251,191,36,0.8)] hover:-translate-y-0.5 border border-transparent hover:border-yellow-500/30`}
               title="Monthly Accounts"
@@ -2059,6 +2067,7 @@ export default function ClickDashboard() {
             {/* UDHAR — Neon Purple */}
             <Link
               href="/udhar"
+              prefetch={true}
               className="relative flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-200
                 text-purple-400/80 hover:text-purple-300 hover:bg-[#A020F0]/10 hover:shadow-[0_0_16px_rgba(160,32,240,0.75)] hover:-translate-y-0.5 border border-transparent hover:border-[#A020F0]/40"
               title="Udhar Ledger — Credit Tracking"
@@ -2072,6 +2081,7 @@ export default function ClickDashboard() {
             {/* BRAIN — Indigo Neural */}
             <Link
               href="/brain"
+              prefetch={true}
               className="relative flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-200
                 text-indigo-400/90 hover:text-indigo-200 hover:bg-indigo-500/10 shadow-[0_0_15px_rgba(249,115,22,0.5)] hover:shadow-[0_0_22px_rgba(249,115,22,0.8)] hover:-translate-y-0.5 border border-orange-500/30 hover:border-orange-400/60"
               title="Brain — 10-Year Record Finder"
