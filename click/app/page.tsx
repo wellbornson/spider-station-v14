@@ -18,15 +18,16 @@ const ThreeDAnalytics = dynamic_import(() => import('../components/ThreeDAnalyti
 // --- CSS FOR ANIMATIONS ---
 const styles = `
   @keyframes bounce-horizontal {
-    0% { left: 100%; transform: translateX(-100%) translateZ(0); }
-    50% { left: 0%; transform: translateX(0%) translateZ(0); }
-    100% { left: 100%; transform: translateX(-100%) translateZ(0); }
+    0%   { transform: translateX(110vw) translateZ(0); }
+    50%  { transform: translateX(-110%) translateZ(0); }
+    100% { transform: translateX(110vw) translateZ(0); }
   }
   .animate-bounce-text {
     position: absolute;
+    left: 0;
     animation: bounce-horizontal 15s infinite ease-in-out;
     white-space: nowrap;
-    will-change: transform, left;
+    will-change: transform;
   }
   @keyframes munshi-pulse {
     0%, 100% { box-shadow: 0 0 8px rgba(251,191,36,0.5); transform: scale(1) translateZ(0); }
@@ -146,6 +147,23 @@ const styles = `
     animation: shimmer 4s infinite linear;
     will-change: background-position;
     pointer-events: none;
+    /* Keep shimmer BELOW text layers — never blurs content */
+    z-index: 0;
+    isolation: isolate;
+  }
+  /* HD text utilities */
+  .hd-text {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  /* Crisp data values — solid color, no transparency fade */
+  .data-value {
+    -webkit-font-smoothing: antialiased;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.7);
+    font-weight: 700;
+    position: relative;
+    z-index: 1;
   }
   /* ── TURBO ENGINE: GPU-accelerated row rendering ───────────────────────── */
   .cv-row {
@@ -186,6 +204,37 @@ const styles = `
     border-radius: 12px;
   }
 
+  /* ── Quick Entry Row — blinking amber border on cabin input ──────────── */
+  @keyframes qe-border-blink {
+    0%, 100% { border-color: rgba(251,191,36,0.9); box-shadow: 0 0 0 2px rgba(251,191,36,0.2), 0 0 8px rgba(251,191,36,0.3); }
+    50%       { border-color: rgba(251,191,36,0.25); box-shadow: none; }
+  }
+  .qe-cabin-blink {
+    animation: qe-border-blink 1s ease-in-out infinite;
+    will-change: border-color, box-shadow;
+  }
+
+  /* ── P0 Ready Row — first empty slot in each section, amber border pulse ── */
+  @keyframes ready-row-pulse {
+    0%, 100% { border-color: rgba(251,191,36,0.65); box-shadow: 0 0 0 1px rgba(251,191,36,0.12); }
+    50%       { border-color: rgba(251,191,36,0.15); box-shadow: none; }
+  }
+  .row-ready-blink {
+    animation: ready-row-pulse 1.4s ease-in-out infinite !important;
+    border: 1px solid rgba(251,191,36,0.65) !important;
+    background: rgba(20,16,5,0.9) !important;
+    will-change: border-color, box-shadow;
+  }
+
+  /* ── Draft row: subtle visibility so all 300 slots are clearly seen ── */
+  .draft-row {
+    background: rgba(8, 14, 26, 0.6) !important;
+    border-bottom: 1px solid rgba(255,255,255,0.05) !important;
+  }
+  .draft-row:hover {
+    background: rgba(15, 25, 45, 0.7) !important;
+    border-bottom-color: rgba(255,255,255,0.08) !important;
+  }
   /* ── Task 3: Frozen Row (Dark Steel Zinc) ──────────────────────────── */
   .frozen-row {
     background: rgba(24,24,27,0.88) !important;  /* zinc-900/88 */
@@ -206,7 +255,7 @@ const THEMES = [
   { id: 5, name: 'Neon Jungle', appBg: 'bg-gradient-to-br from-green-950 via-black to-emerald-900', panelBg: 'bg-black/90', border: 'border-green-500/50', textMain: 'text-green-50', textAccent: 'text-green-400', textHighlight: 'text-lime-400', button: 'bg-green-700 hover:bg-green-600', glow: 'shadow-[0_0_20px_rgba(74,222,128,0.3)]' },
   { id: 6, name: 'Royal Amethyst', appBg: 'bg-gradient-to-br from-indigo-950 via-purple-900 to-black', panelBg: 'bg-indigo-950/80', border: 'border-purple-400/50', textMain: 'text-purple-50', textAccent: 'text-fuchsia-400', textHighlight: 'text-yellow-400', button: 'bg-purple-600 hover:bg-purple-500', glow: 'shadow-[0_0_20px_rgba(192,38,211,0.4)]' },
   { id: 7, name: 'Deep Ocean', appBg: 'bg-gradient-to-br from-blue-950 via-cyan-900 to-black', panelBg: 'bg-sky-950/80', border: 'border-sky-400/50', textMain: 'text-sky-50', textAccent: 'text-sky-400', textHighlight: 'text-white', button: 'bg-sky-600 hover:bg-sky-500', glow: 'shadow-[0_0_20px_rgba(56,189,248,0.4)]' },
-  { id: 8, name: 'Crystal Glass Edition', appBg: 'bg-gradient-to-br from-indigo-900 via-purple-800 to-white/10', panelBg: 'bg-white/10 backdrop-blur-20 border border-white/20', border: 'border-white/30', textMain: 'text-white', textAccent: 'text-indigo-200', textHighlight: 'text-white font-black drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]', button: 'bg-white/20 hover:bg-white/30 text-white border border-white/30', glow: 'shadow-[0_0_20px_rgba(224,224,224,0.4)]' },
+  { id: 8, name: 'Crystal Glass Edition', appBg: 'bg-gradient-to-br from-indigo-950 via-purple-950 to-black', panelBg: 'bg-indigo-950/80', border: 'border-white/30', textMain: 'text-white', textAccent: 'text-indigo-200', textHighlight: 'text-white font-black drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]', button: 'bg-white/20 hover:bg-white/30 text-white border border-white/30', glow: 'shadow-[0_0_20px_rgba(224,224,224,0.4)]' },
   // ── 4 Elite AI-Digital Themes ───────────────────────────────────────────────
   { id: 9,  name: '🔥 Amber Void',       accentRgb: '255,140,0',   appBg: 'bg-[#080808]',                                                              panelBg: 'bg-[#111]/95',          border: 'border-[#FF8C00]/55',   textMain: 'text-orange-50',   textAccent: 'text-[#FF8C00]',   textHighlight: 'text-amber-400 font-black',           button: 'bg-[#FF8C00] hover:bg-orange-400 text-black font-black',                                           glow: 'shadow-[0_0_22px_rgba(255,140,0,0.55)]'         },
   { id: 10, name: '🧪 Toxic Cyber',      accentRgb: '57,255,20',   appBg: 'bg-gradient-to-br from-slate-950 via-[#050f05] to-slate-950',               panelBg: 'bg-slate-950/95',       border: 'border-[#39FF14]/35',   textMain: 'text-slate-200',   textAccent: 'text-[#39FF14]',   textHighlight: 'text-[#39FF14] font-black font-mono', button: 'bg-[#39FF14]/15 hover:bg-[#39FF14]/30 text-[#39FF14] border border-[#39FF14]/50 font-mono',        glow: 'shadow-[0_0_20px_rgba(57,255,20,0.4)]'          },
@@ -225,7 +274,7 @@ type AiContextType = { status: 'IDLE' | 'WAITING_FOR_TYPE' | 'WAITING_FOR_DATE' 
 export default function ClickDashboard() {
   const [currentView, setCurrentView] = useState<ViewState>('users');
   const [activeModal, setActiveModal] = useState<ModalType>(null);
-  const [themeIndex, setThemeIndex] = useState(8); // Set Crystal Glass Edition as default
+  const [themeIndex, setThemeIndex] = useState(0); // Cyberverse — locked dark default
   const t = THEMES[themeIndex];
   const [adminPin, setAdminPin] = useState("7860");
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -236,7 +285,7 @@ export default function ClickDashboard() {
   const [newPassInput, setNewPassInput] = useState("");
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([{ sender: 'ai', text: 'Assalam-o-Alaikum Boss! ❤️\nMain CLICK Cafe ka AI Munshi hun.' }]);
+  const [messages, setMessages] = useState<ChatMessage[]>([{ sender: 'ai', text: 'Assalam-o-Alaikum Boss! ❤️\nMain CLICK Cafe ka AI Munshi hun.\n\n📌 Meri scope: sirf aaj ki screen.\nHistory ke liye "Brain" button use karein.' }]);
   const [awaitingAiAuth, setAwaitingAiAuth] = useState(false);
   const [aiContext, setAiContext] = useState<AiContextType>({ status: 'IDLE', targetName: '', intent: 'DETAIL' });
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -245,9 +294,9 @@ export default function ClickDashboard() {
   const rowSaveTimersRef = useRef<Map<string | number, ReturnType<typeof setTimeout>>>(new Map());
   const [savingRowIds, setSavingRowIds] = useState<Set<string | number>>(new Set());
 
-  // ── Task 4: Sound alert tracking — prevent double-firing ─────────────────
-  const warnedRowIds  = useRef<Set<string | number>>(new Set()); // beeped for 10-min warning
-  const alertedRowIds = useRef<Set<string | number>>(new Set()); // spoken for time-over
+  // ── Expiry tracking — prevent double-firing visual transitions ─────────────
+  const warnedRowIds  = useRef<Set<string | number>>(new Set()); // flagged at 10-min mark
+  const alertedRowIds = useRef<Set<string | number>>(new Set()); // flagged at time-over
   // ── Smart Munshi Search ──
   const [showMunshi, setShowMunshi] = useState(false);
   const [munshiQuery, setMunshiQuery] = useState('');
@@ -268,10 +317,12 @@ export default function ClickDashboard() {
   const [isPortrait, setIsPortrait] = useState(false);
   const [showRotationOverlay, setShowRotationOverlay] = useState(false);
 
-  // ── Virtualization: track main scroll position for virtual window rendering ──
+  // Scroll ref — used only for the main scrollable container
   const mainScrollRef = useRef<HTMLElement>(null);
-  const [virtualScrollTop, setVirtualScrollTop] = useState(0);
-  const [viewportH, setViewportH] = useState(800);
+  // Virtual windowing: track scroll position so renderUserBlock can compute visStart/visEnd
+  const [sectionScrollTop, setSectionScrollTop] = useState(0);
+  const [sectionViewH, setSectionViewH] = useState(800);
+  const scrollRafRef = useRef<number | null>(null);
 
   // Shimmer is always-on via CSS animation for Crystal Glass theme (no state needed)
 
@@ -280,8 +331,43 @@ export default function ClickDashboard() {
 
   // Ref so the archive effect always reads latest masterData without depending on it
   const masterDataRef = useRef<{ [key: string]: any }>({});
+  // Tracks which row (by id) currently has keyboard focus — suppresses sort reorder
+  // while the user is actively typing so inputs don't jump mid-keystroke.
+  const focusedRowIdRef = useRef<number | null>(null);
+  // Quick Entry form removed — the P0 blinking row (first empty slot per section) serves as the live entry point.
+
+  // Tracks which cabin input is showing the over-limit red flash (clears after 800ms)
+  const [cabinOverLimitId, setCabinOverLimitId] = useState<number | null>(null);
+  const cabinOverLimitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+    // Initialise viewport height once the scroll container is in the DOM
+    const el = mainScrollRef.current;
+    if (el) setSectionViewH(el.clientHeight);
+  }, []);
+
+  // ── Master Password Gate ──────────────────────────────────────────────────
+  // To change the password, edit MASTER_KEY below (source code only, no UI).
+  const MASTER_KEY = 'ZAHID-CLICK-786';
+  const AUTH_STORAGE_KEY = 'spider_station_auth_v2';
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem(AUTH_STORAGE_KEY) === 'true';
+  });
+  const [lockInput, setLockInput] = useState('');
+  const [lockError, setLockError] = useState(false);
+  const handleUnlock = () => {
+    if (lockInput === MASTER_KEY) {
+      localStorage.setItem(AUTH_STORAGE_KEY, 'true');
+      setIsAuthenticated(true);
+      setLockError(false);
+    } else {
+      setLockError(true);
+      setLockInput('');
+    }
+  };
+  // ─────────────────────────────────────────────────────────────────────────
 
   useEffect(() => { masterDataRef.current = masterData; }, [masterData]);
 
@@ -380,19 +466,6 @@ export default function ClickDashboard() {
   }, []);
 
   // ── Scroll tracking for virtualization ──────────────────────────────────────
-  useEffect(() => {
-    const el = mainScrollRef.current;
-    if (!el) return;
-    setViewportH(el.clientHeight);
-    const handler = () => setVirtualScrollTop(el.scrollTop);
-    el.addEventListener('scroll', handler, { passive: true });
-    const onResize = () => setViewportH(el.clientHeight);
-    window.addEventListener('resize', onResize);
-    return () => {
-      el.removeEventListener('scroll', handler);
-      window.removeEventListener('resize', onResize);
-    };
-  }, []);
   // ─────────────────────────────────────────────────────────────────────────────
 
   // --- AUTO-SAVE STATE VARIABLES ---
@@ -411,7 +484,7 @@ export default function ClickDashboard() {
   // --- AUTO-SAVE & LOAD SYSTEM (DATABASE SIMULATION) ---
   useEffect(() => {
     // Load non-masterData fields on startup (masterData is handled by GlobalDataContext)
-    const savedData = localStorage.getItem('CLICK_CAFE_DB_V1');
+    const savedData = localStorage.getItem('CLICK_CAFE_DB_V2');
     if (savedData) {
         try {
             const parsed = JSON.parse(savedData);
@@ -455,7 +528,7 @@ export default function ClickDashboard() {
         blockList, adminPin, themeIndex, generatorLogs, teaLogs,
       };
       // Task 4: push write to browser idle time — zero main-thread blocking
-      const doWrite = () => localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(dataToSave));
+      const doWrite = () => localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(dataToSave));
       if (typeof requestIdleCallback !== 'undefined') {
         requestIdleCallback(doWrite, { timeout: 2000 });
       } else {
@@ -488,7 +561,7 @@ export default function ClickDashboard() {
           // Only persist rows that have a name (same rule as sanitizeMasterData)
           if (!updatedRow || !updatedRow.name?.trim()) return;
 
-          const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+          const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
           if (!raw) return;
           const db = JSON.parse(raw);
           if (!db.masterData) db.masterData = {};
@@ -498,7 +571,7 @@ export default function ClickDashboard() {
           if (idx >= 0) storedUsers[idx] = updatedRow;
           else storedUsers.push(updatedRow);
           db.masterData[dateKey] = { ...storedDay, users: storedUsers };
-          localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(db));
+          localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(db));
         } catch (_) { /* silent — global save is the safety net */ }
 
         // Task 3: hide dot after save completes
@@ -525,7 +598,7 @@ export default function ClickDashboard() {
       blockList, adminPin, themeIndex, generatorLogs, teaLogs,
     };
     const doWrite = () => {
-      localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(dataToSave));
+      localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(dataToSave));
       setShowSaveIndicator(true);
       setTimeout(() => setShowSaveIndicator(false), 2000);
     };
@@ -541,7 +614,7 @@ export default function ClickDashboard() {
   // --- AUTO-SAVE EFFECT WITH CHANGE TRACKING ---
   useEffect(() => {
     // Initialize last saved data when component mounts
-    const savedData = localStorage.getItem('CLICK_CAFE_DB_V1');
+    const savedData = localStorage.getItem('CLICK_CAFE_DB_V2');
     if (savedData) {
       try {
         const parsed = JSON.parse(savedData);
@@ -599,7 +672,7 @@ export default function ClickDashboard() {
       setLastSavedData(JSON.parse(JSON.stringify(currentDataToSave)));
 
       // Save only the changed data locally first (offline-first)
-      localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(currentDataToSave));
+      localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(currentDataToSave));
 
       // Show save indicator
       setShowSaveIndicator(true);
@@ -638,39 +711,7 @@ export default function ClickDashboard() {
     return () => clearInterval(timer);
   }, []);
 
-  // ── Task 4: Sound alert utilities ────────────────────────────────────────
-  const playBeep = useCallback(() => {
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      // Double-beep: 880 Hz then 1100 Hz
-      [0, 0.22].forEach((startOffset, i) => {
-        const osc  = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.type      = 'sine';
-        osc.frequency.value = i === 0 ? 880 : 1100;
-        gain.gain.setValueAtTime(0.18, ctx.currentTime + startOffset);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + 0.18);
-        osc.start(ctx.currentTime + startOffset);
-        osc.stop(ctx.currentTime  + startOffset + 0.2);
-      });
-    } catch (_) { /* AudioContext blocked — silent fail */ }
-  }, []);
-
-  const speakAlert = useCallback((text: string) => {
-    try {
-      if (!window.speechSynthesis) return;
-      window.speechSynthesis.cancel();
-      const utt = new SpeechSynthesisUtterance(text);
-      utt.lang   = 'en-US';
-      utt.rate   = 0.95;
-      utt.pitch  = 1.1;
-      utt.volume = 0.9;
-      window.speechSynthesis.speak(utt);
-    } catch (_) { /* SpeechSynthesis not available — silent fail */ }
-  }, []);
+  // Audio and speech synthesis removed — system operates silently via visual-only alerts.
 
   // Initialize background sync worker and backup service when component mounts
   useEffect(() => {
@@ -719,80 +760,96 @@ export default function ClickDashboard() {
   const cycleTheme = () => { setThemeIndex((prev) => (prev + 1) % THEMES.length); };
   // No `now` state dep — reads live time directly so this function never causes
   // a cascade re-render when the timer ticks. Still accurate per render.
-  const getOverdueMinutes = useCallback((timeOutStr: string) => {
-    if (!timeOutStr) return -9999;
-    const timeRegex = /^([0-9]|0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$/;
-    if (!timeRegex.test(timeOutStr)) return -9999;
-    const [inHours, inMinutes] = timeOutStr.split(':').map(Number);
-    const live = new Date();
-    const currentHours = live.getHours(); const currentMinutes = live.getMinutes();
-    const adjustedInHours = (currentHours >= 12 && inHours < 12) ? inHours + 12 : inHours;
-    return ((currentHours * 60) + currentMinutes) - ((adjustedInHours * 60) + inMinutes);
+  // Minute-precise LIVE/DEAD: parses times with AM/PM into absolute minutes-from-midnight,
+  // then compares elapsed vs total session duration against the real clock.
+  // Positive return = overdue (DEAD), negative = still live.
+  const getOverdueMinutes = useCallback((timeInStr: string, timeOutStr: string, inPeriod: 'AM'|'PM' = 'AM', outPeriod: 'AM'|'PM' = 'AM') => {
+    const startMins = parseTimeToMinutes(timeInStr, inPeriod);
+    const endMins   = parseTimeToMinutes(timeOutStr, outPeriod);
+    if (startMins === null || endMins === null) return -9999;
+
+    // Total session duration; only negative diffs wrap (overnight). 0 stays 0.
+    let totalMins = endMins - startMins;
+    if (totalMins < 0) totalMins += 720;
+    if (totalMins === 0) return -9999; // same in/out = no real session, treat as LIVE
+
+    // Real clock in minutes from midnight
+    const now = new Date();
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+
+    // Elapsed since session start; wrap around midnight if needed
+    let elapsed = nowMins - startMins;
+    if (elapsed < 0) elapsed += 1440;
+
+    return elapsed - totalMins;
   }, []);
 
-  // Function to check if a session has 10 minutes or less remaining before timeout
-  const getTimeRemainingMinutes = (timeOutStr: string) => {
-    if (!timeOutStr) return 9999; // Return a large positive number if no timeout set
-    const timeRegex = /^([0-9]|0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$/;
-    if (!timeRegex.test(timeOutStr)) return 9999;
+  // Returns minutes remaining in session — same logic inverted.
+  const getTimeRemainingMinutes = (timeInStr: string, timeOutStr: string, inPeriod: 'AM'|'PM' = 'AM', outPeriod: 'AM'|'PM' = 'AM') => {
+    const startMins = parseTimeToMinutes(timeInStr, inPeriod);
+    const endMins   = parseTimeToMinutes(timeOutStr, outPeriod);
+    if (startMins === null || endMins === null) return 9999;
 
-    // Parse the timeout time
-    const [outHours, outMinutes] = timeOutStr.split(':').map(Number);
+    let totalMins = endMins - startMins;
+    if (totalMins < 0) totalMins += 720;
+    if (totalMins === 0) return 9999; // no session duration
 
-    // Get current time
     const now = new Date();
+    const nowMins = now.getHours() * 60 + now.getMinutes();
 
-    // Create a date object for the timeout time (assuming it's today)
-    const timeoutDate = new Date(now);
-    timeoutDate.setHours(outHours, outMinutes, 0, 0); // Set hours, minutes, seconds, milliseconds
+    let elapsed = nowMins - startMins;
+    if (elapsed < 0) elapsed += 1440;
 
-    // If the timeout time is earlier than current time, it means it's for tomorrow
-    if (timeoutDate <= now) {
-      timeoutDate.setDate(timeoutDate.getDate() + 1); // Add one day
-    }
-
-    // Calculate the difference in minutes
-    const diffMs = timeoutDate.getTime() - now.getTime();
-    const diffMins = Math.round(diffMs / 60000); // Convert ms to minutes and round
-
-    return diffMins;
+    return totalMins - elapsed;
   };
 
-  const calculateHours = (timeIn: string, timeOut: string) => {
-    if (!timeIn || !timeOut) return null;
+  // Returns 'AM' or 'PM' based on current real clock — used as smart default
+  // so sessions entered without explicit AM/PM match the current half of the day.
+  const getSystemPeriod = (): 'AM' | 'PM' => new Date().getHours() >= 12 ? 'PM' : 'AM';
 
-    const timeRegex = /^([0-9]|0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$/;
-    if (!timeRegex.test(timeIn) || !timeRegex.test(timeOut)) return null;
-
-    const [inHours, inMinutes] = timeIn.split(':').map(Number);
-    const [outHours, outMinutes] = timeOut.split(':').map(Number);
-
-    let totalInMinutes = inHours * 60 + inMinutes;
-    let totalOutMinutes = outHours * 60 + outMinutes;
-
-    if (totalOutMinutes < totalInMinutes) {
-      totalOutMinutes += 24 * 60;
+  // Parses "H", "H.M" (legacy decimal), or "H:MM" into total minutes from midnight.
+  // Applies AM/PM offset so results are directly comparable with each other and real clock.
+  const parseTimeToMinutes = (timeStr: string, period: 'AM' | 'PM'): number | null => {
+    if (!timeStr || !timeStr.trim()) return null;
+    let h: number, m: number;
+    if (timeStr.includes(':')) {
+      const [hPart, mPart] = timeStr.split(':');
+      h = parseInt(hPart, 10);
+      m = parseInt(mPart, 10) || 0;
+    } else {
+      h = parseFloat(timeStr);
+      m = 0;
     }
-
-    const totalMinutes = totalOutMinutes - totalInMinutes;
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-
-    return `${hours}.${minutes.toString().padStart(2, '0')}`;
+    if (isNaN(h)) return null;
+    // 12-hour → 24-hour conversion: 12 AM = 0h, 12 PM = 12h
+    if (period === 'AM' && h === 12) h = 0;
+    else if (period === 'PM' && h !== 12) h += 12;
+    return h * 60 + (isNaN(m) ? 0 : m);
   };
 
-  const calculateTotalTime = (timeIn: string, timeOut: string): string | null => {
-    if (!timeIn || !timeOut) return null;
-    const timeRegex = /^([0-9]|0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$/;
-    if (!timeRegex.test(timeIn) || !timeRegex.test(timeOut)) return null;
-    const [inH, inM] = timeIn.split(':').map(Number);
-    const [outH, outM] = timeOut.split(':').map(Number);
-    let inMins = inH * 60 + inM;
-    let outMins = outH * 60 + outM;
-    if (outMins < inMins) outMins += 1440; // Night shift: add 24 hours
-    const diff = outMins - inMins;
-    const h = Math.floor(diff / 60);
-    const m = diff % 60;
+  // Minute-precise duration in "Xh Ym" / "Xm" format.
+  // Accepts optional AM/PM periods; defaults to AM/AM for backward compat.
+  const calculateHours = (timeIn: string, timeOut: string, inPeriod: 'AM'|'PM' = 'AM', outPeriod: 'AM'|'PM' = 'AM') => {
+    const startMins = parseTimeToMinutes(timeIn, inPeriod);
+    const endMins   = parseTimeToMinutes(timeOut, outPeriod);
+    if (startMins === null || endMins === null) return null;
+    let diffMins = endMins - startMins;
+    if (diffMins < 0) diffMins += 720; // 12-hour wrap for overnight; 0 stays 0
+    if (diffMins === 0) return null;
+    const h = Math.floor(diffMins / 60);
+    const m = diffMins % 60;
+    return `${h}.${m.toString().padStart(2, '0')}`;
+  };
+
+  const calculateTotalTime = (timeIn: string, timeOut: string, inPeriod: 'AM'|'PM' = 'AM', outPeriod: 'AM'|'PM' = 'AM'): string | null => {
+    const startMins = parseTimeToMinutes(timeIn, inPeriod);
+    const endMins   = parseTimeToMinutes(timeOut, outPeriod);
+    if (startMins === null || endMins === null) return null;
+    let diffMins = endMins - startMins;
+    if (diffMins < 0) diffMins += 720; // 12-hour wrap for overnight; 0 stays 0
+    if (diffMins === 0) return null;   // same in/out = no duration
+    const h = Math.floor(diffMins / 60);
+    const m = diffMins % 60;
     if (h === 0) return `${m}m`;
     if (m === 0) return `${h}h`;
     return `${h}h ${m}m`;
@@ -804,59 +861,80 @@ export default function ClickDashboard() {
         users: [] as any[],  // Empty — rows are added manually only
         workers: [] as any[], // Empty — workers are added manually only
         expenses: [ { id: 1, item: 'Shop Rent (Main)', cost: 0, date: '', isSpecial: false }, { id: 2, item: 'Shop Rent (Shop 2)', cost: 0, date: '', isSpecial: false }, { id: 3, item: 'KE Electric Bill', cost: 0, date: '', isSpecial: false }, { id: 4, item: 'Internet Bill', cost: 0, date: '', isSpecial: false }, { id: 5, item: 'Generator Maintenance', cost: 0, date: '', isSpecial: true, type: 'generator' }, { id: 6, item: 'Tea & Refreshment', cost: 0, date: '', isSpecial: true, type: 'tea' } ],
-        notes: Array.from({ length: 150 }, (_, i) => ({ id: i + 1, a: '', b: '' }))
+        notes: Array.from({ length: 300 }, (_, i) => ({ id: i + 1, a: '', b: '' }))
     };
 
     // Get current day's data — only use saved data, never auto-fill
     let currentDayData = { ...defaultData };
     if (masterData[key]) {
       currentDayData = { ...masterData[key] };
-      // ── Ghost-row filter (runtime) ──────────────────────────────────────
-      // Named rows are always kept. Draft rows (isDraft:true) are kept only
-      // when the user has typed ANY data into them (cabin / time / amount);
-      // fully-empty draft entries fall through so the pad regenerates them.
-      // Old ghost rows (no name, not a draft) are always stripped.
-      // NOTE: sanitizeMasterData (save path) still strips ALL nameless rows
-      // from localStorage, so only named rows are ever persisted to disk.
-      if (Array.isArray(currentDayData.users)) {
-        currentDayData.users = currentDayData.users.filter((u: any) => {
-          if (u.name && String(u.name).trim() !== '') return true; // named row
-          if (u.isDraft) {
-            // keep draft rows that have any partial data entered
-            const hasPartial =
-              (u.cabinNumber && String(u.cabinNumber).trim() !== '') ||
-              (u.timeIn     && String(u.timeIn).trim()     !== '') ||
-              (u.timeOut    && String(u.timeOut).trim()    !== '') ||
-              (u.amount     && String(u.amount).trim()     !== '' && String(u.amount).trim() !== '0');
-            return !!hasPartial;
-          }
-          return false; // pure ghost row — strip it
-        });
-      }
-      // ────────────────────────────────────────────────────────────────────
+      // ── Ghost-row filter runs ONLY at save-time (sanitizeMasterData).
+      // Filtering here resets draft-row IDs every render, which causes the
+      // input in Section 2 to be unmounted mid-keystroke (focus lost, char
+      // never renders). Keeping all rows in-memory preserves stable positions.
     }
 
-    // Merge archived rows for this date at the top
+    // ── Archived rows (prepended for display, kept separate from the main grid) ──
     const archivedForDate = archivedData.filter((archive: any) => archive.date === key);
-    let combinedUsers = [...(currentDayData.users || [])];
-
+    const archivedRows: any[] = [];
     archivedForDate.forEach((archive: any) => {
-      const archivedUsersWithMetadata = archive.users.map((user: any) => ({
-        ...user,
-        isArchived: true,
-        isLocked: true,
-      }));
-      combinedUsers = [...archivedUsersWithMetadata, ...combinedUsers];
+      archive.users.forEach((user: any) => {
+        archivedRows.push({ ...user, isArchived: true, isLocked: true });
+      });
     });
 
-    // Update the currentDayData with the combined users
+    // ── Build a fixed 300-slot grid for current-day rows ─────────────────────
+    // Each saved row carries its original `no` (1-based position). Placing it at
+    // index (no - 1) guarantees it never jumps sections across reloads.
+    const TOTAL_SLOTS = 300;
+    const grid: (any | null)[] = new Array(TOTAL_SLOTS).fill(null);
+    const usedIds = new Set<number>();
+
+    (currentDayData.users || []).forEach((u: any) => {
+      const rawId = u.id || 0;
+      usedIds.add(rawId);
+      const pos = typeof u.no === 'number' && u.no >= 1 && u.no <= TOTAL_SLOTS
+        ? u.no - 1  // restore to exact original position
+        : null;
+      if (pos !== null && grid[pos] === null) {
+        grid[pos] = { ...u, id: rawId };
+      }
+    });
+
+    // Fill empty slots with fresh draft rows
+    let nextId = -1;
+    const fullGrid = grid.map((u, i) => {
+      if (u) return u;
+      while (usedIds.has(nextId)) nextId--;
+      const draft = {
+        id: nextId,
+        no: i + 1,
+        cabinNumber: '',
+        name: '', timeIn: '', timeOut: '', timeInPeriod: getSystemPeriod(), timeOutPeriod: getSystemPeriod(), amount: '',
+        isManualAmount: false, isLocked: false, isDraft: true,
+      };
+      usedIds.add(nextId);
+      nextId--;
+      return draft;
+    });
+    // ── Hard assertion: fullGrid must be exactly TOTAL_SLOTS items ───────────
+    // If somehow the grid came up short (e.g. corrupted TOTAL_SLOTS), pad with
+    // extra draft rows until we hit 300. This is the "no more excuses" guarantee.
+    while (fullGrid.length < TOTAL_SLOTS) {
+      const safetyId = nextId--;
+      fullGrid.push({
+        id: safetyId, no: fullGrid.length + 1,
+        cabinNumber: '', name: '', timeIn: '', timeOut: '',
+        timeInPeriod: getSystemPeriod(), timeOutPeriod: getSystemPeriod(),
+        amount: '', isManualAmount: false, isLocked: false, isDraft: true,
+      });
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // Archived rows sit above the grid (display-only); they don't shift grid indices
     const resultData = {
       ...currentDayData,
-      users: combinedUsers.map((user: any, index: number) => ({
-        ...user,
-        id: user.id || index + 1,
-        no: user.no || index + 1
-      }))
+      users: [...archivedRows, ...fullGrid],
     };
 
     const safeExpenses = resultData.expenses || defaultData.expenses;
@@ -865,29 +943,6 @@ export default function ClickDashboard() {
       if(e.type === 'tea') return {...e, cost: teaLogs.reduce((s,i)=>s+i.amount,0)};
       return e;
     });
-
-    // ── Auto-initialize 300 blank draft rows ─────────────────────────────────
-    const namedCount = resultData.users.length;
-    const needed = Math.max(0, 300 - namedCount);
-    if (needed > 0) {
-      const usedIds = new Set<number>(resultData.users.map((u: any) => u.id as number));
-      let nextId = -1;
-      const draftRows: any[] = [];
-      for (let i = 0; i < needed; i++) {
-        while (usedIds.has(nextId)) nextId--;
-        usedIds.add(nextId);
-        draftRows.push({
-          id: nextId,
-          no: namedCount + i + 1,
-          cabinNumber: '', // Blank — user types manually
-          name: '', timeIn: '', timeOut: '', amount: '',
-          isManualAmount: false, isLocked: false, isDraft: true,
-        });
-        nextId--;
-      }
-      resultData.users = [...resultData.users, ...draftRows];
-    }
-    // ─────────────────────────────────────────────────────────────────────────
 
     return resultData;
   };
@@ -902,10 +957,10 @@ export default function ClickDashboard() {
       const raw = String(u.cabinNumber ?? '').trim();
       if (!raw) continue;
       const num = Number(raw); // handles "05" → 5, "5" → 5
-      if (isNaN(num) || num < 1 || num > 30) continue;
+      if (isNaN(num) || num < 1) continue; // any positive cabin number is valid
       // If the row has a timeOut and it has already expired, release the cabin
       if (u.timeOut && u.timeOut.trim() !== '') {
-        const overdue = getOverdueMinutes(u.timeOut);
+        const overdue = getOverdueMinutes(u.timeIn, u.timeOut, u.timeInPeriod || getSystemPeriod(), u.timeOutPeriod || getSystemPeriod());
         if (overdue >= 0) continue; // expired — cabin is free
       }
       occupied.add(num);
@@ -913,9 +968,29 @@ export default function ClickDashboard() {
     return occupied;
   }, [currentData.users, now]); // `now` ticks every 30s → instant UI sync on expiry
 
-  const availableCabins = useMemo(() =>
-    Array.from({ length: 30 }, (_, i) => i + 1).filter(n => !occupiedCabinNumbers.has(n)),
-  [occupiedCabinNumbers]);
+  // Count how many of the 300 row-slots are currently holding an active named session
+  const occupiedRowCount = useMemo(() => occupiedCabinNumbers.size, [occupiedCabinNumbers]);
+  const TOTAL_ROW_CAPACITY = 300;
+
+  // Derives the 1-30 occupied set from occupiedCabinNumbers (which already handles expiry).
+  // A cabin chip disappears from the bar only while the row is LIVE.
+  // When the session hits 00:00 (DEAD), occupiedCabinNumbers drops that number
+  // and the chip reappears in the bar automatically on the next 30s tick.
+  const usedCabinNumbers1to30 = useMemo(() => {
+    const used = new Set<number>();
+    for (const num of occupiedCabinNumbers) {
+      if (num >= 1 && num <= 30) used.add(num);
+    }
+    return used;
+  }, [occupiedCabinNumbers]); // re-runs whenever occupiedCabinNumbers updates (every 30s tick)
+
+  const availableCabins1to30 = useMemo(() => {
+    const list: number[] = [];
+    for (let i = 1; i <= 30; i++) {
+      if (!usedCabinNumbers1to30.has(i)) list.push(i);
+    }
+    return list;
+  }, [usedCabinNumbers1to30]);
 
   // Fires whenever the 30-second timer ticks (or currentData changes)
   // — checks each named row and triggers the correct alert exactly once
@@ -924,24 +999,21 @@ export default function ClickDashboard() {
     if (typeof window === 'undefined') return;
     currentData.users.forEach((u: any) => {
       if (!u.name || u.isDraft) return;
-      const rem     = getTimeRemainingMinutes(u.timeOut);
-      const overdue = getOverdueMinutes(u.timeOut);
+      const rem     = getTimeRemainingMinutes(u.timeIn, u.timeOut, u.timeInPeriod || getSystemPeriod(), u.timeOutPeriod || getSystemPeriod());
+      const overdue = getOverdueMinutes(u.timeIn, u.timeOut, u.timeInPeriod || getSystemPeriod(), u.timeOutPeriod || getSystemPeriod());
       const id      = u.id;
 
-      // 10-minute beep — fires once per row
+      // 10-minute threshold — flag once so sort can promote to P1 exactly once
       if (rem > 0 && rem <= 10 && !warnedRowIds.current.has(id)) {
         warnedRowIds.current.add(id);
-        playBeep();
       }
 
-      // Time-over speech — fires once per row, only if row has a name
+      // Time-over threshold — flag once (visual DEAD state + P3 sort handled by render)
       if (overdue >= 0 && !alertedRowIds.current.has(id)) {
         alertedRowIds.current.add(id);
-        const name = u.name.split(' ')[0]; // first name only
-        speakAlert(`Time over. ${name}, please finalize.`);
       }
 
-      // Reset alert if row is cleared
+      // Reset flags if row is cleared so thresholds fire again on next session
       if (!u.timeOut || u.timeOut.trim() === '') {
         warnedRowIds.current.delete(id);
         alertedRowIds.current.delete(id);
@@ -951,7 +1023,7 @@ export default function ClickDashboard() {
   }, [now, currentData.users]);
 
   const [selectedIds, setSelectedIds] = useState(new Set());
-  const updateMasterData = (field: string, newData: any) => { const key = getStorageKey(currentDate, selectedDay); setMasterData(prev => ({ ...prev, [key]: { ...getCurrentData(), [field]: newData } })); };
+  const updateMasterData = (field: string, newData: any) => { const key = getStorageKey(currentDate, selectedDay); setMasterData(prev => { const base = prev[key] ?? getCurrentData(); return { ...prev, [key]: { ...base, [field]: newData } }; }); };
 
   // Helper function to update today's names when a name is entered
   const updateTodayNames = (name: string) => {
@@ -1069,8 +1141,8 @@ export default function ClickDashboard() {
       updateTodayNames(value);
     }
     const user = currentData.users.find((u:any) => u.id === id);
-    // Partial lock: only name & amount are protected; cabin/timeIn/timeOut remain editable
-    if (user && user.isLocked && (field === 'name' || field === 'amount')) return;
+    // Entry lock: once name + amount are both filled, all fields are frozen
+    if (user && user.isLocked) return;
 
     const newUsers = currentData.users.map((u: any) => {
       if (u.id === id) {
@@ -1086,8 +1158,10 @@ export default function ClickDashboard() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blockList, currentData.users, saveSingleRow]);
 
-  // Partial-lock row when both Name AND Amount are filled (blur or Enter)
-  const checkAndLockRow = useCallback((id: any) => {
+  // Partial-lock row — ONLY callable from the Amount field (onBlur / Enter)
+  const checkAndLockRow = useCallback((id: any, fieldName?: string) => {
+    // Hard guard: this function must only execute when triggered by the amount field
+    if (fieldName !== 'amount') return;
     const user = currentData.users.find((u: any) => u.id === id);
     if (!user) return;
     // Require BOTH name and amount to trigger entry lock
@@ -1117,11 +1191,23 @@ export default function ClickDashboard() {
   const updateWorkerRating = (id: any, newRating: number) => { const newWorkers = currentData.workers.map((w: any) => w.id === id ? { ...w, rating: newRating } : w); updateMasterData('workers', newWorkers); };
   const updateWorkerName = (id: any, value: string) => { const newWorkers = currentData.workers.map((w: any) => w.id === id ? { ...w, name: value } : w); updateMasterData('workers', newWorkers); };
   const updateExpense = (id: any, field: string, value: any) => { const newExpenses = currentData.expenses.map((e: any) => e.id === id ? { ...e, [field]: value } : e); updateMasterData('expenses', newExpenses); };
-  const updateNote = (id: number, field: 'a' | 'b', value: string) => { const currentNotes = currentData.notes || Array.from({ length: 150 }, (_: any, i: number) => ({ id: i + 1, a: '', b: '' })); const newNotes = currentNotes.map((n: any) => n.id === id ? { ...n, [field]: value } : n); updateMasterData('notes', newNotes); };
+  // noteIndex = 0-based grid position (0-299). Direct positional write — no id search.
+  const updateNote = (noteIndex: number, field: 'a' | 'b', value: string) => {
+    const existing = currentData.notes || [];
+    // Ensure array covers at least noteIndex + 1 slots, preserving saved data
+    const base: any[] = Array.from(
+      { length: Math.max(300, noteIndex + 1) },
+      (_, i) => existing[i] || { id: i + 1, a: '', b: '' }
+    );
+    base[noteIndex] = { ...base[noteIndex], [field]: value };
+    updateMasterData('notes', base);
+  };
   const addUserRow = useCallback(() => {
     const existing = currentData.users || [];
+    const activeCount = existing.filter((u: any) => !u.isArchived).length;
+    if (activeCount >= 300) return;
     const newNo = existing.length + 1;
-    const newRow = { id: Date.now(), no: newNo, cabinNumber: '', name: '', timeIn: '', timeOut: '', amount: '', isManualAmount: false, isLocked: false };
+    const newRow = { id: Date.now(), no: newNo, cabinNumber: '', name: '', timeIn: '', timeOut: '', timeInPeriod: getSystemPeriod(), timeOutPeriod: getSystemPeriod(), amount: '', isManualAmount: false, isLocked: false };
     updateMasterData('users', [...existing, newRow]);
   }, [currentData.users, updateMasterData]);
   const addWorker = () => updateMasterData('workers', [...currentData.workers, { id: Date.now(), name: 'New Worker', salary: 0, advance: 0, bonus: 0, rating: 0 }]);
@@ -1146,13 +1232,14 @@ export default function ClickDashboard() {
   const calculateFinancials = () => { let income = 0; let expense = 0; const processDay = (data: any) => { income += data.users.reduce((s:any, u:any) => s + (Number(u.amount) || 0), 0); expense += data.expenses.reduce((s:any, e:any) => s + (Number(e.cost) || 0), 0); expense += data.workers.reduce((s:any, w:any) => s + (w.salary + w.bonus - w.advance), 0); }; if (statPeriod === 'daily') processDay(currentData); else if (statPeriod === 'monthly') { const days = daysInMonth(currentDate); for(let d=1; d<=days; d++) { const key = getStorageKey(currentDate, d); if(masterData[key]) processDay(masterData[key]); } if (Object.keys(masterData).length === 0) processDay(currentData); } else if (statPeriod === 'yearly') { Object.keys(masterData).forEach(key => { if(key.startsWith(currentDate.getFullYear().toString())) processDay(masterData[key]); }); if (Object.keys(masterData).length === 0) processDay(currentData); } return { income, expense, profit: income - expense }; };
   const stats = calculateFinancials();
 
-  // Calculate section totals for reports panel
+  // Calculate section totals — skip prepended archived rows so indices match the grid
+  const archivedRowCount = currentData.users.filter((u: any) => u.isArchived).length;
   const section1Total = currentData.users
-    .slice(0, 150)
+    .slice(archivedRowCount, archivedRowCount + 150)
     .reduce((sum: number, user: any) => sum + (Number(user.amount) || 0), 0);
 
   const section2Total = currentData.users
-    .slice(150, 300)
+    .slice(archivedRowCount + 150, archivedRowCount + 300)
     .reduce((sum: number, user: any) => sum + (Number(user.amount) || 0), 0);
 
   const grandTotal = section1Total + section2Total;
@@ -1245,20 +1332,9 @@ export default function ClickDashboard() {
     if (lowerMsg.includes('graph')) { setMessages(prev => [...prev, { sender: 'ai', text: `📊 **Graph Analysis:**\nGraph Tab dekhein.` }]); return; }
 
     const workerMatch = currentData.workers.find((w: any) => w.name && lowerMsg.includes(w.name.toLowerCase()));
-    
-    // Check Current Data first
-    let userMatch = [...currentData.users].find(u => u.name && u.name.trim() !== "" && lowerMsg.includes(u.name.toLowerCase()));
-    
-    // If not found, CHECK MASTER DATA (HISTORY)
-    if (!userMatch) {
-         Object.values(masterData).forEach((data: any) => {
-             if (userMatch) return; // already found
-             if (data.users) {
-                 const found = data.users.find((u: any) => u.name && u.name.trim() !== "" && lowerMsg.includes(u.name.toLowerCase()));
-                 if (found) userMatch = found;
-             }
-         });
-    }
+
+    // Scope: current page ONLY — no history scan
+    const userMatch = [...currentData.users].find(u => u.name && u.name.trim() !== "" && lowerMsg.includes(u.name.toLowerCase()));
 
     if (aiContext.status === 'WAITING_FOR_DATE') {
         let d: number | undefined, m: number | undefined, y: number | undefined;
@@ -1288,11 +1364,8 @@ export default function ClickDashboard() {
                  if (masterData[key]) { dayIncome = masterData[key].users.reduce((s:any, u:any) => s + (Number(u.amount) || 0), 0); dayExpense = masterData[key].expenses.reduce((s:any, e:any) => s + (Number(e.cost) || 0), 0) + masterData[key].workers.reduce((s:any, w:any) => s + (w.salary + w.bonus - w.advance), 0); } else if (y === now.getFullYear() && m === now.getMonth() && d === now.getDate()) { const res = calculateFinancials(); dayIncome = res.income; dayExpense = res.expense; }
                  setMessages(prev => [...prev, { sender: 'ai', text: `💰 **Report (${d}/${m+1}/${y}):**\n\n🟢 Income: ${dayIncome}\n🔴 Expense: ${dayExpense}\n🏁 **Profit: ${dayIncome - dayExpense}**` }]);
             } else if (aiContext.intent === 'DETAIL' && aiContext.targetName) {
-                 if (masterData[key] || (y === now.getFullYear() && m === now.getMonth() && d === now.getDate())) {
-                    const dataToScan = masterData[key] || currentData; let count = 0; let totalAmount = 0; let historyDetails: string[] = [];
-                    dataToScan.users.forEach((u: any) => { if (u.name && u.name.toLowerCase() === aiContext.targetName.toLowerCase()) { count++; totalAmount += (Number(u.amount) || 0); historyDetails.push(`• Time: ${u.timeIn||'-'} - ${u.timeOut||'-'} | Rs ${u.amount}`); } });
-                    setMessages(prev => [...prev, { sender: 'ai', text: `👤 **${aiContext.targetName} (${d}/${m+1}/${y}):**\nTotal Visits: ${count}\nTotal Paid: ${totalAmount}\n${historyDetails.join('\n') || "No record."}` }]);
-                 } else { setMessages(prev => [...prev, { sender: 'ai', text: `❌ Record nahi mila.` }]); }
+                 // Scope limited to current page — redirect historical queries to Brain
+                 setMessages(prev => [...prev, { sender: 'ai', text: `❌ Ye naam aaj ki list mein nahi hai.\nPurani detail ke liye 'Brain' button use karein.` }]);
             }
             setAiContext({ status: 'IDLE', targetName: '', intent: 'DETAIL' });
             return;
@@ -1306,11 +1379,35 @@ export default function ClickDashboard() {
         }
     }
 
-    if (workerMatch && userMatch && lowerMsg.includes(workerMatch.name.toLowerCase())) { setAiContext({ status: 'WAITING_FOR_TYPE', targetName: workerMatch.name, intent: 'DETAIL' }); setMessages(prev => [...prev, { sender: 'ai', text: `🤔 **"${workerMatch.name}"** Worker ya User?` }]); } 
+    if (workerMatch && userMatch && lowerMsg.includes(workerMatch.name.toLowerCase())) { setAiContext({ status: 'WAITING_FOR_TYPE', targetName: workerMatch.name, intent: 'DETAIL' }); setMessages(prev => [...prev, { sender: 'ai', text: `🤔 **"${workerMatch.name}"** Worker ya User?` }]); }
     else if (workerMatch) { const balance = workerMatch.salary + workerMatch.bonus - workerMatch.advance; setMessages(prev => [...prev, { sender: 'ai', text: `👷 **${workerMatch.name}:**\nSalary: ${workerMatch.salary}\nBalance: ${balance}` }]); }
-    else if (userMatch) { setAiContext({ status: 'WAITING_FOR_DATE', targetName: userMatch.name, intent: 'DETAIL' }); setMessages(prev => [...prev, { sender: 'ai', text: `👤 **${userMatch.name}** mil gaya.\nKis Date ki detail chahiye? (e.g. 12 1 2026)` }]); }
-    else if (aiContext.status === 'WAITING_FOR_TYPE') { if (lowerMsg.includes('worker')) { setMessages(prev => [...prev, { sender: 'ai', text: `👷 Worker Detail shown (Simulated)` }]); } else { setAiContext({ status: 'WAITING_FOR_DATE', targetName: aiContext.targetName, intent: 'DETAIL' }); setMessages(prev => [...prev, { sender: 'ai', text: `👤 User select hua. Date batayein?` }]); } }
-    else { setMessages(prev => [...prev, { sender: 'ai', text: "❌ Record nahi mila." }]); }
+    else if (userMatch) {
+      // Current-page scope only — show today's record immediately, no history lookup
+      const allMatches = currentData.users.filter((u: any) => u.name && u.name.trim().toLowerCase() === userMatch.name.trim().toLowerCase());
+      const totalPaid = allMatches.reduce((s: number, u: any) => s + (Number(u.amount) || 0), 0);
+      const rows = allMatches.map((u: any) => `• Cabin ${u.cabinNumber || '-'} | In: ${u.timeIn || '-'} → Out: ${u.timeOut || '-'} | Rs ${u.amount || 0}`).join('\n');
+      setMessages(prev => [...prev, { sender: 'ai', text: `👤 **${userMatch.name}** (Aaj):\nTotal Paid: Rs ${totalPaid}\n${rows}` }]);
+    }
+    else if (aiContext.status === 'WAITING_FOR_TYPE') {
+      if (lowerMsg.includes('worker')) {
+        const wm = currentData.workers.find((w: any) => w.name === aiContext.targetName);
+        if (wm) { const bal = wm.salary + wm.bonus - wm.advance; setMessages(prev => [...prev, { sender: 'ai', text: `👷 **${wm.name}:**\nSalary: ${wm.salary}\nBalance: ${bal}` }]); }
+        setAiContext({ status: 'IDLE', targetName: '', intent: 'DETAIL' });
+      } else {
+        // User path — show current-page record immediately
+        const um = currentData.users.find((u: any) => u.name === aiContext.targetName);
+        if (um) {
+          const allMatches = currentData.users.filter((u: any) => u.name && u.name.trim().toLowerCase() === aiContext.targetName.trim().toLowerCase());
+          const totalPaid = allMatches.reduce((s: number, u: any) => s + (Number(u.amount) || 0), 0);
+          const rows = allMatches.map((u: any) => `• Cabin ${u.cabinNumber || '-'} | In: ${u.timeIn || '-'} → Out: ${u.timeOut || '-'} | Rs ${u.amount || 0}`).join('\n');
+          setMessages(prev => [...prev, { sender: 'ai', text: `👤 **${aiContext.targetName}** (Aaj):\nTotal Paid: Rs ${totalPaid}\n${rows}` }]);
+        } else {
+          setMessages(prev => [...prev, { sender: 'ai', text: `❌ Ye naam aaj ki list mein nahi hai.\nPurani detail ke liye 'Brain' button use karein.` }]);
+        }
+        setAiContext({ status: 'IDLE', targetName: '', intent: 'DETAIL' });
+      }
+    }
+    else { setMessages(prev => [...prev, { sender: 'ai', text: `❌ Ye naam aaj ki list mein nahi hai.\nPurani detail ke liye 'Brain' button use karein.` }]); }
   };
   useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
@@ -1492,7 +1589,7 @@ export default function ClickDashboard() {
     const dateValue = `${y}-${m}-${d}`;
 
     return (
-    <div className={`flex items-center gap-2 ${t.panelBg} rounded-lg p-1 border ${t.border} min-w-[200px]`}>
+    <div className="flex items-center gap-2 rounded-lg p-1 border border-slate-700/50 min-w-[200px]" style={{ background: '#111827' }}>
       <button onClick={() => changeMonth(-1)} className={`w-8 h-8 flex items-center justify-center rounded hover:bg-white/10 hover:text-white transition-colors ${t.textAccent}`}>◀</button>
       <input
         type="date"
@@ -1518,79 +1615,223 @@ export default function ClickDashboard() {
     </div>
   )};
   const renderCabinsLeftCounter = () => {
-    const occupied = occupiedCabinNumbers.size;
-    const available = 30 - occupied;
-    const displayAvailable = availableCabins.slice(0, 30);
+    const occupied = occupiedRowCount;
+    const available = TOTAL_ROW_CAPACITY - occupied;
+    const arcCount = currentData.users.filter((u: any) => u.isArchived).length;
+    const sec1Active = currentData.users
+      .slice(arcCount, arcCount + 150)
+      .filter((u: any) => u.name && u.name.trim()).length;
+    const sec2Active = currentData.users
+      .slice(arcCount + 150, arcCount + 300)
+      .filter((u: any) => u.name && u.name.trim()).length;
+    const freeCount = availableCabins1to30.length;
+    const usedCount = 30 - freeCount;
 
     return (
-      <div className={`border-b ${t.border} py-2 px-4 shrink-0 glass-panel`}>
-        <div className="flex items-center gap-4 mb-1.5">
-          <span className={`text-xs font-black ${t.textAccent}`}>{available}<span className="font-normal text-slate-500">/30</span> <span className="text-slate-400 font-normal">available</span></span>
-          {occupied > 0 && <span className="text-[10px] text-orange-400 font-bold">{occupied} occupied</span>}
-        </div>
-        <div className="flex gap-1 flex-wrap">
-          {displayAvailable.map(cabinNum => (
-            <div
-              key={cabinNum}
-              className={`w-7 h-7 flex items-center justify-center text-[10px] font-bold rounded-[4px] border transition-all duration-300 ${t.textHighlight} ${t.button} bg-opacity-20 border-white/50 ${t.glow}`}
-            >
-              {cabinNum}
+      <>
+        {/* CABIN BAR — numbers only, black/white, zero labels, minimum height */}
+        {currentView === 'users' && (
+          <div style={{
+            position: 'sticky', top: 0, zIndex: 100,
+            background: '#000000',
+            borderBottom: '1px solid #222222',
+            padding: '3px 8px',
+            display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 3,
+            minHeight: 0,
+          }}>
+            {availableCabins1to30.length === 0 ? (
+              <span style={{
+                fontSize: 8, color: '#666666', fontFamily: 'monospace',
+                fontWeight: 900, letterSpacing: '0.2em', padding: '2px 0',
+              }}>FULL</span>
+            ) : (
+              availableCabins1to30.map((n) => (
+                <div key={n} style={{
+                  minWidth: 22, height: 18,
+                  padding: '0 3px',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: '#111111',
+                  border: '1px solid #3a3a3a',
+                  borderRadius: 2,
+                  fontSize: 10, fontWeight: 900,
+                  fontFamily: 'monospace',
+                  color: '#ffffff',
+                  lineHeight: 1,
+                }}>
+                  {n}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* ── Row stats strip (non-users views) ── */}
+        {currentView !== 'users' && (
+          <div className={`shrink-0 border-b ${t.border}`} style={{ background: '#000000' }}>
+            <div className="flex items-center gap-4 px-4 py-1.5 flex-wrap">
+              <span style={{ fontSize: 12, fontWeight: 900, color: '#ffffff', fontFamily: 'monospace' }}>
+                {available}
+                <span style={{ fontWeight: 400, color: '#555555' }}>/{TOTAL_ROW_CAPACITY}</span>{' '}
+                <span style={{ fontWeight: 400, color: '#888888' }}>rows free</span>
+              </span>
+              {occupied > 0 && (
+                <span style={{ fontSize: 10, color: '#aaaaaa', fontWeight: 700, fontFamily: 'monospace' }}>
+                  {occupied} active
+                </span>
+              )}
             </div>
-          ))}
-          {availableCabins.length > 30 && (
-            <div className={`h-7 px-2 flex items-center justify-center text-[10px] font-bold rounded-[4px] border border-white/20 ${t.textAccent} opacity-60`}>
-              +{availableCabins.length - 30} more
-            </div>
-          )}
-        </div>
-      </div>
+          </div>
+        )}
+      </>
     );
   };
 
   const renderNotesColumn = () => {
-    const notes = currentData.notes || Array.from({ length: 150 }, (_: any, i: number) => ({ id: i + 1, a: '', b: '' }));
+    const notes = currentData.notes || Array.from({ length: 300 }, (_: any, i: number) => ({ id: i + 1, a: '', b: '' }));
     const inputCls = "w-full h-7 bg-black/20 border border-dotted border-yellow-700/40 text-yellow-400/80 text-[9px] text-center focus:outline-none focus:border-yellow-500 rounded-sm placeholder-yellow-900/30 font-mono";
     return (
       <div className="flex flex-col">
         {/* Header spacer — matches renderUserBlock header height */}
-        <div className={`sticky top-0 z-10 ${t.panelBg} flex items-center justify-center`} style={{ height: '38px', paddingBottom: '8px' }}>
+        <div className="sticky top-0 z-10 flex items-center justify-center" style={{ height: '38px', paddingBottom: '8px', background: '#020617' }}>
           <span className="text-[7px] text-yellow-700/60 uppercase tracking-widest font-bold">rough</span>
         </div>
-        {notes.map((note: any) => (
-          <div key={note.id} className="h-10 mx-0.5 my-1 flex items-center gap-0.5">
-            <input type="text" value={note.a} onChange={(e) => updateNote(note.id, 'a', e.target.value)} className={inputCls} placeholder="·" maxLength={12} />
-            <input type="text" value={note.b} onChange={(e) => updateNote(note.id, 'b', e.target.value)} className={inputCls} placeholder="·" maxLength={12} />
+        {notes.map((note: any, noteIdx: number) => (
+          <div key={noteIdx} className="h-10 mx-0.5 my-1 flex items-center gap-0.5">
+            <input type="text" value={note.a ?? ''} onChange={(e) => updateNote(noteIdx, 'a', e.target.value)} className={inputCls} placeholder="·" maxLength={12} />
+            <input type="text" value={note.b ?? ''} onChange={(e) => updateNote(noteIdx, 'b', e.target.value)} className={inputCls} placeholder="·" maxLength={12} />
           </div>
         ))}
       </div>
     );
   };
 
-  const renderUserBlock = (start: number, end: number, noteField: 'a' | 'b' = 'a') => {
-    // ── Virtual Window Engine ─────────────────────────────────────────────────
-    const ITEM_H = 40; // h-10 (40px), no my margins
+  const renderUserBlock = (start: number, end: number, noteField: 'a' | 'b' = 'a', scrollTop: number = 0, viewportH: number = 800) => {
     const GRID = "grid grid-cols-[5%_8%_25%_12%_12%_10%_15%_13%] items-center w-full";
-    const VIRT_BUFFER = 6; // extra rows rendered above & below viewport
-    const notes = (currentData as any).notes || Array.from({ length: 150 }, (_: any, i: number) => ({ id: i + 1, a: '', b: '' }));
+    const totalUsers = currentData.users.length || 300;
+    const notes = (currentData as any).notes || Array.from({ length: totalUsers }, (_: any, i: number) => ({ id: i + 1, a: '', b: '' }));
     const allRows = currentData.users.slice(start, end);
-    const rowCount = allRows.length;
-    const visStart = Math.max(0, Math.floor(virtualScrollTop / ITEM_H) - VIRT_BUFFER);
-    const visEnd   = Math.min(rowCount, Math.ceil((virtualScrollTop + viewportH) / ITEM_H) + VIRT_BUFFER);
-    const topPad    = visStart * ITEM_H;
-    const bottomPad = Math.max(0, (rowCount - visEnd) * ITEM_H);
+
+    // ── 4-Tier Live-First Sort ────────────────────────────────────────────────
+    // P0 — READY:     the single first-empty slot — always pinned at top of section
+    // P1 — ALERT:     live session, timeLeft > 0 and <= 10 min  (blinking urgency)
+    // P2 — LIVE:      live session, timeLeft > 10 min
+    // P3 — DEAD:      named row whose session has expired / invalid duration
+    // P4 — EMPTY:     all remaining empty/draft rows (below dead)
+    // Sorts display order only — underlying data array is never mutated.
+    // Focus-freeze: the row currently being typed into keeps its current position.
+    const _sp = getSystemPeriod();
+    const _getRowPriority = (u: any): number => {
+      if (!u.name || !u.name.trim()) return 4;          // empty row (further classified below)
+      const hasIn  = u.timeIn  && u.timeIn.trim();
+      const hasOut = u.timeOut && u.timeOut.trim();
+      if (hasIn && hasOut) {
+        const ip2 = u.timeInPeriod  || _sp;
+        const op2 = u.timeOutPeriod || _sp;
+        const sM  = parseTimeToMinutes(u.timeIn,  ip2);
+        const eM  = parseTimeToMinutes(u.timeOut, op2);
+        const diff = (sM !== null && eM !== null) ? eM - sM : null;
+        const dur  = diff === null ? 0 : (diff < 0 ? diff + 720 : diff);
+        if (dur <= 0) return 3;                         // zero-duration = dead
+        const rem = getTimeRemainingMinutes(u.timeIn, u.timeOut, ip2, op2);
+        if (rem > 0 && rem <= 10) return 1;             // P1 — blinking alert ≤10 min
+        if (rem > 0)              return 2;             // P2 — standard live >10 min
+        return 3;                                       // P3 — expired/dead
+      }
+      return 3;                                         // named but incomplete times = dead
+    };
+
+    // P0 identity: the empty row with the lowest `user.no` in this section.
+    // Exactly one row per section gets priority 0 — the natural first empty slot.
+    const firstEmptyNo: number = allRows.reduce((min: number, u: any) => {
+      if (u.name && u.name.trim()) return min;          // skip named rows
+      return u.no < min ? u.no : min;
+    }, Infinity);
+
+    const focusedId = focusedRowIdRef.current;
+    const sortedRows = [...allRows].sort((a: any, b: any) => {
+      // Focused row stays frozen in place during typing
+      if (a.id === focusedId && b.id !== focusedId) return -1;
+      if (b.id === focusedId && a.id !== focusedId) return 1;
+
+      const isAEmpty = !a.name || !a.name.trim();
+      const isBEmpty = !b.name || !b.name.trim();
+
+      // P0: only the first-empty row gets priority 0; all others keep P4
+      const pa = (isAEmpty && a.no === firstEmptyNo) ? 0 : (isAEmpty ? 4 : _getRowPriority(a));
+      const pb = (isBEmpty && b.no === firstEmptyNo) ? 0 : (isBEmpty ? 4 : _getRowPriority(b));
+
+      if (pa !== pb) return pa - pb;
+      return a.no - b.no; // stable tie-break by original slot number
+    });
+    // ─────────────────────────────────────────────────────────────────────────
+
+    const rowCount = sortedRows.length;
+    // ── Virtual windowing — only render rows visible in the viewport ──────────
+    // Sticky section headers are ~44px; each row is h-10 (40px).
+    // BUFFER of 6 rows above/below prevents blank flash during fast scroll.
+    const ROW_H      = 40;
+    const HEADER_H   = 44;
+    const BUFFER     = 6;
+    const firstVis = Math.max(0, Math.floor((scrollTop - HEADER_H) / ROW_H) - BUFFER);
+    const lastVis  = Math.min(rowCount, Math.ceil((scrollTop - HEADER_H + viewportH) / ROW_H) + BUFFER);
+    const visStart = firstVis;
+    const visEnd   = lastVis;
+    const isSection1 = noteField === 'a';
+    const sectionLabel = isSection1 ? `S1  ·  1 – 150` : `S2  ·  151 – 300`;
+    const sectionActive = sortedRows.filter((u: any) => u.name && u.name.trim()).length;
     // ─────────────────────────────────────────────────────────────────────────
     return (
-    <div className={`${t.panelBg} backdrop-blur-sm max-w-full overflow-x-hidden`}>
+    <div className="max-w-full overflow-x-hidden relative z-[10]" style={{ background: '#020617' }}>
       {/* Sticky column headers */}
-      <div className={`${GRID} font-bold text-[10px] uppercase py-1 sticky top-0 z-10 ${t.panelBg} ${t.textAccent}`}><div className="text-center">No</div><div className="text-center">Cabin</div><div className="px-1">NAME</div><div className="text-center">In</div><div className="text-center">Out</div><div className="text-center text-cyan-400">DUR</div><div className="text-right pr-1">Amt</div><div className="hidden sm:block text-center text-yellow-600/70">~</div></div>
-      {/* Virtual top spacer — maintains scroll height for off-screen rows above */}
-      {topPad > 0 && <div style={{ height: topPad }} aria-hidden="true" />}
-      {allRows.slice(visStart, visEnd).map((user: any, idx: number) => {
-        const sliceIndex = visStart + idx; // absolute index within this column
-        const rowNote = notes[sliceIndex] || { id: sliceIndex + 1, a: '', b: '' };
+      <div
+        style={{ position: 'sticky', top: 0, zIndex: 20, background: '#0a0f1a' }}
+      >
+        {/* Section identity strip — row range + active count */}
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '2px 6px 1px',
+          borderBottom: '1px solid rgba(251,191,36,0.06)',
+          background: '#060c18',
+        }}>
+          <span style={{ fontFamily: 'monospace', fontWeight: 900, fontSize: 9, color: 'rgba(251,191,36,0.7)', letterSpacing: '0.15em' }}>
+            {sectionLabel}
+          </span>
+          <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 8, color: 'rgba(148,163,184,0.5)', letterSpacing: '0.1em' }}>
+            {sectionActive} active · {rowCount} slots
+          </span>
+        </div>
+        <div
+          className={`${GRID} font-black text-[9px] uppercase py-1.5`}
+          style={{ borderBottom: '1px solid rgba(251,191,36,0.12)', letterSpacing: '0.12em' }}
+        >
+          <div className="text-center" style={{ color: '#fbbf24', fontFamily: 'monospace' }}>S.No</div>
+          <div className="text-center" style={{ color: '#fbbf24', fontFamily: 'monospace' }}>Cabin</div>
+          <div className="px-1" style={{ color: '#94a3b8' }}>NAME</div>
+          <div className="text-center" style={{ color: '#fb923c' }}>In</div>
+          <div className="text-center" style={{ color: '#fb923c' }}>Out</div>
+          <div className="text-center" style={{ color: '#22d3ee' }}>DUR</div>
+          <div className="text-right pr-1" style={{ color: '#94a3b8' }}>Amt</div>
+          <div className="hidden sm:block text-center" style={{ color: 'rgba(161,161,170,0.3)' }}>~</div>
+        </div>
+      </div>
+      {/* Top spacer — fills the height of rows scrolled above the viewport */}
+      {visStart > 0 && <div style={{ height: visStart * ROW_H }} aria-hidden="true" />}
+      {sortedRows.slice(visStart, visEnd).map((user: any, idx: number) => {
+        // noteIndex uses user.no (stable slot position 1-300) so notes survive sort reordering
+        const noteIndex = user.no !== undefined ? user.no - 1 : ((isSection1 ? 0 : 150) + visStart + idx);
+        const rowNote = notes[noteIndex] || { id: noteIndex + 1, a: '', b: '' };
         const isSelected = selectedIds.has(user.id);
-        const overdueMinutes = getOverdueMinutes(user.timeOut);
-        const timeRemainingMinutes = getTimeRemainingMinutes(user.timeOut);
+        const sysPeriod = getSystemPeriod();
+        const ip = user.timeInPeriod || sysPeriod;
+        const op = user.timeOutPeriod || sysPeriod;
+        const overdueMinutes = getOverdueMinutes(user.timeIn, user.timeOut, ip, op);
+        const timeRemainingMinutes = getTimeRemainingMinutes(user.timeIn, user.timeOut, ip, op);
+        // totalSessionMins: raw minute difference, negative wraps +720 (12h).
+        // Strictly 0 when times are identical (same-in-same-out = zero session).
+        const sMins = parseTimeToMinutes(user.timeIn, ip);
+        const eMins = parseTimeToMinutes(user.timeOut, op);
+        const _rawDiff = (sMins !== null && eMins !== null) ? eMins - sMins : null;
+        const totalSessionMins = _rawDiff === null ? 0 : (_rawDiff < 0 ? _rawDiff + 720 : _rawDiff);
 
         // ** BLINK LOGIC **
         const hasName = user.name && user.name.trim() !== '';
@@ -1607,7 +1848,9 @@ export default function ClickDashboard() {
         const showTenMinuteWarning = isTenMinuteWarning;
 
         // For the row class, we distinguish between locked due to timeout and locked due to both fields filled
-        const isLockedByTimeout = isTimeUp;
+        // Timeout-lock only applies to rows that were explicitly committed (user.isLocked === true).
+        // An uncommitted row (still being filled) must stay fully editable regardless of clock time.
+        const isLockedByTimeout = isTimeUp && user.isLocked;
         // isLockedByFields: row visually styled as locked (bg, row-spring, etc.)
         const isLockedByFields = user.isLocked && user.name && user.name.trim() !== '' && user.amount && String(user.amount).trim() !== '';
         // isEntryLocked: partial lock — only Name + Amount inputs are disabled
@@ -1617,9 +1860,14 @@ export default function ClickDashboard() {
         const isDraft = !!user.isDraft;
         const isArchived = user.isArchived || false;
         const isConflict = !isLocked && currentData.users.some((u: any) => u.id !== user.id && u.name && u.name.toLowerCase().trim() === user.name.toLowerCase().trim());
+        const cabinNum = Number(user.cabinNumber);
+        const isCabinInvalid = cabinOverLimitId === user.id; // flashes red when user tries to enter > 30
 
         // Determine if this is an active/live session - NEW LOGIC: Name is not empty AND Time Out is empty
         const isActiveSession = user.name && user.name.trim() !== '' && (!user.timeOut || user.timeOut.trim() === '');
+
+        // P0 — Ready row: the single first-empty slot in this section (blinking amber)
+        const isReadyRow = (!user.name || !user.name.trim()) && user.no === firstEmptyNo;
 
         let rowClass = `${GRID} text-sm h-10 cursor-pointer transition-all duration-200 overflow-hidden border-b border-white/[0.04] `;
 
@@ -1629,16 +1877,16 @@ export default function ClickDashboard() {
             rowClass += 'bg-slate-800/70 text-slate-400 font-normal opacity-80';
         }
         else if (isLockedByTimeout) {
-            // Task 2 & 3: FULL FREEZE — stable dark steel, no blink, lock icon
+            // FULL FREEZE — stable dark steel, no blink, lock icon
             rowClass += 'frozen-row text-zinc-500 font-bold';
         }
         else if (showTenMinuteWarning) {
-            // Task 1: 10-minute amber blink warning
+            // P1 — ≤10 min amber blink (matches sort priority)
             rowClass += 'animate-blink-amber text-amber-200 font-bold';
             if (isLockedByFields) rowClass += ' opacity-95';
         }
         else if (isWarning) {
-            // ~0-2 min remaining — orange neon pulse (existing, unchanged)
+            // ~0-2 min remaining — orange neon pulse
             rowClass += 'animate-neon-warning text-orange-300';
             if (isLockedByFields) rowClass += ' bg-slate-800/90 opacity-95 font-bold';
         }
@@ -1651,8 +1899,12 @@ export default function ClickDashboard() {
         else if (isActiveSession) {
             rowClass += 'bg-emerald-900/30';
         }
+        else if (isReadyRow) {
+            // P0 — first empty slot: blinking amber border, dark navy bg, ready for input
+            rowClass += 'row-ready-blink';
+        }
         else if (isDraft) {
-            rowClass += 'bg-transparent border border-white/[0.04] focus-within:border-cyan-500/40 focus-within:ring-1 focus-within:ring-inset focus-within:ring-cyan-500/20 hover:border-white/[0.08]';
+            rowClass += 'draft-row focus-within:border-cyan-500/40 focus-within:ring-1 focus-within:ring-inset focus-within:ring-cyan-500/20';
         }
         else {
             rowClass += 'bg-slate-900/50 hover:bg-slate-800/60';
@@ -1664,7 +1916,12 @@ export default function ClickDashboard() {
         }
 
         return (
-          <div key={isDraft ? `draft-${user.id}` : user.id} className={`${rowClass} group relative cv-row${isLockedByFields ? ' row-spring' : ''}`}>
+          <div
+            key={isDraft ? `draft-${user.id}` : user.id}
+            className={`${rowClass} group relative cv-row${isLockedByFields ? ' row-spring' : ''}`}
+            onFocus={() => { focusedRowIdRef.current = user.id; }}
+            onBlur={() => { focusedRowIdRef.current = null; }}
+          >
             {/* Task 3: per-row saving indicator — green pulse dot */}
             {savingRowIds.has(user.id) && (
               <span
@@ -1675,7 +1932,7 @@ export default function ClickDashboard() {
             )}
             {/* Shimmer overlay — Crystal Glass Edition only, CSS-driven */}
             {themeIndex === 8 && (
-              <div className="absolute inset-0 shimmer"></div>
+              <div className="absolute inset-0 shimmer pointer-events-none"></div>
             )}
 
             {/* Tooltip for active sessions - NEW LOGIC: Show only when Time Out is empty */}
@@ -1684,10 +1941,29 @@ export default function ClickDashboard() {
                 ONLINE
               </div>
             )}
-            <div onClick={() => !isLockedByFields && !isDraft && toggleSelect(user.id)} className={`relative text-center font-mono`} style={{color: isDraft ? 'rgba(100,116,139,0.25)' : (isSelected || isLockedByFields ? 'white' : undefined), fontWeight: isSelected || isLockedByFields ? 'bold' : undefined}}>
+            {/* S.No — fixed, non-editable serial number 1-300 */}
+            <div
+              onClick={() => !isLockedByFields && !isDraft && toggleSelect(user.id)}
+              className="relative text-center select-none"
+              style={{
+                fontFamily: 'monospace',
+                fontWeight: 900,
+                fontSize: 10,
+                letterSpacing: '0.05em',
+                WebkitFontSmoothing: 'antialiased',
+                color: isDraft
+                  ? 'rgba(100,116,139,0.45)'
+                  : isLockedByTimeout
+                    ? 'rgba(113,113,122,0.5)'
+                    : isSelected
+                      ? '#fbbf24'
+                      : 'rgba(251,191,36,0.55)',
+                textShadow: isDraft ? 'none' : isSelected ? '0 0 8px rgba(251,191,36,0.4)' : 'none',
+                cursor: isDraft ? 'default' : 'pointer',
+              }}
+            >
               {user.no}
-              {isArchived && <span className="ml-1 text-xs">📋</span>}
-              {/* Task 3: Admin unlock — only visible on hover when partially locked */}
+              {isArchived && <span className="ml-1 text-[9px]">📋</span>}
               {isEntryLocked && !isLockedByTimeout && (
                 <button
                   title="Admin Unlock (Zahid ImAm)"
@@ -1699,24 +1975,38 @@ export default function ClickDashboard() {
             <input
               id={`cabinNumber-${user.id}`}
               disabled={isLockedByTimeout}
-              className={`bg-transparent text-center text-sm font-bold focus:outline-none placeholder-slate-700/50 disabled:cursor-not-allowed border-b ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : isEntryLocked ? 'border-yellow-500/40 text-slate-200' : 'border-white/5 focus:border-white/20'}`}
-              placeholder="No."
+              readOnly={false}
+              tabIndex={0}
+              className={`bg-transparent text-center text-sm font-bold focus:outline-none placeholder-slate-700/50 disabled:cursor-not-allowed border-b ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : isEntryLocked ? 'border-yellow-500/40 text-slate-200' : isCabinInvalid ? 'border-red-500 text-red-400 animate-pulse' : 'border-white/5 focus:border-white/20'}`}
+              placeholder="#"
               value={user.cabinNumber}
               autoComplete="one-time-code"
               spellCheck={false}
               data-lpignore="true"
               name={`cabin-${user.id}`}
+              onClick={(e) => (e.target as HTMLInputElement).focus()}
               onChange={(e) => {
-                const value = e.target.value;
-                if (value === '' || (/^\d{1,2}$/.test(value) && Number(value) >= 1 && Number(value) <= 30)) {
-                  updateUser(user.id, 'cabinNumber', value);
+                const raw = e.target.value;
+                if (raw === '') { updateUser(user.id, 'cabinNumber', ''); return; }
+                if (!/^\d+$/.test(raw)) return; // digits only
+                const num = parseInt(raw, 10);
+                if (num > 30) {
+                  // Flash red border and block the update
+                  if (cabinOverLimitTimerRef.current) clearTimeout(cabinOverLimitTimerRef.current);
+                  setCabinOverLimitId(user.id);
+                  cabinOverLimitTimerRef.current = setTimeout(() => setCabinOverLimitId(null), 800);
+                  return;
                 }
+                updateUser(user.id, 'cabinNumber', raw);
               }}
+              onBlur={() => {}}
               onKeyDown={(e) => handleUniversalKeyDown(e, user.id, 'cabinNumber', currentData.users, 'users')}
             />
             <div className="relative name-input-wrapper min-w-0">
               <input
                 disabled={isLockedByTimeout || isEntryLocked}
+                readOnly={false}
+                tabIndex={0}
                 id={`name-${user.id}`}
                 className={`w-full px-1 text-sm font-bold focus:outline-none border-b ${(isLockedByTimeout || isEntryLocked) ? 'cursor-not-allowed' : ''} ${isLockedByTimeout ? 'bg-transparent text-zinc-600 border-transparent' : isEntryLocked ? 'bg-transparent text-slate-300 border-yellow-500/30' : 'bg-transparent border-white/5 focus:border-white/20 ' + (isConflict ? 'text-white' : isActiveSession ? 'text-emerald-400' : t.textMain)} ${!isEntryLocked && isActiveSession ? t.glow : ''}`}
                 placeholder="Name"
@@ -1725,6 +2015,7 @@ export default function ClickDashboard() {
                 spellCheck={false}
                 data-lpignore="true"
                 name={`name-${user.id}`}
+                onClick={(e) => (e.target as HTMLInputElement).focus()}
                 onChange={(e) => {
                   // Auto-capitalize first letter of each word
                   let value = e.target.value;
@@ -1738,8 +2029,48 @@ export default function ClickDashboard() {
                 }}
                 onKeyDown={(e) => handleUniversalKeyDown(e, user.id, 'name', currentData.users, 'users')}
                 onFocus={() => filterSuggestions(user.name, user.id)}
-                onBlur={() => checkAndLockRow(user.id)}
+                onBlur={() => { setSuggestionsVisible(false); setActiveInputId(null); }}
               />
+
+              {/* Live / Dead status badge — requires name + timeIn + timeOut all filled.
+                   LIVE = any positive duration (even 1 min). DEAD = zero/invalid duration.
+                   Row background/color (not this badge) handles elapsed-time warnings. */}
+              {user.name && user.name.trim() !== '' && user.timeIn && user.timeIn.trim() !== '' && user.timeOut && user.timeOut.trim() !== '' && (
+                // LIVE: valid duration AND session has not yet expired (overdueMinutes < 0 means time remaining)
+                // DEAD: zero/invalid duration OR session expired (overdueMinutes >= 0)
+                (totalSessionMins > 0 && overdueMinutes < 0) ? (
+                  <span
+                    className="absolute right-0.5 top-0 text-[8px] font-black leading-none pointer-events-none select-none animate-pulse"
+                    style={{
+                      color: '#22c55e',
+                      opacity: 1,
+                      textShadow: '1px 1px 0px rgba(0,0,0,0.9)',
+                      WebkitFontSmoothing: 'antialiased',
+                      textRendering: 'optimizeLegibility',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'translateZ(0)',
+                      backdropFilter: 'none',
+                      zIndex: 99,
+                    }}
+                  >● LIVE</span>
+                ) : (
+                  <span
+                    className="absolute right-0.5 top-0 text-[8px] font-black leading-none pointer-events-none select-none"
+                    style={{
+                      color: '#dc2626',
+                      opacity: 1,
+                      fontWeight: 900,
+                      textShadow: '1px 1px 0px rgba(0,0,0,0.9)',
+                      WebkitFontSmoothing: 'antialiased',
+                      textRendering: 'optimizeLegibility',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'translateZ(0)',
+                      backdropFilter: 'none',
+                      zIndex: 99,
+                    }}
+                  >● DEAD</span>
+                )
+              )}
 
               {/* Suggestions dropdown - only show for the active input */}
               {suggestionsVisible && activeInputId === user.id && (
@@ -1760,35 +2091,78 @@ export default function ClickDashboard() {
                 </div>
               )}
             </div>
-            <input
-              disabled={isLockedByTimeout}
-              id={`timeIn-${user.id}`}
-              className={`bg-transparent w-full text-center text-xs font-mono font-bold focus:outline-none border-b placeholder-slate-700/50 disabled:cursor-not-allowed ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : 'text-orange-400/80 border-white/5 focus:border-orange-400/40'}`}
-              placeholder="--:--"
-              value={user.timeIn}
-              autoComplete="one-time-code"
-              spellCheck={false}
-              data-lpignore="true"
-              name={`timein-${user.id}`}
-              onChange={(e) => updateUser(user.id, 'timeIn', e.target.value)}
-              onKeyDown={(e) => handleUniversalKeyDown(e, user.id, 'timeIn', currentData.users, 'users')}
-            />
-            <input
-              disabled={isLockedByTimeout}
-              id={`timeOut-${user.id}`}
-              className={`bg-transparent w-full text-center text-xs font-mono font-bold focus:outline-none border-b placeholder-slate-700/50 disabled:cursor-not-allowed ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : isWarning ? 'text-red-400 border-red-500/40' : 'text-orange-400/80 border-white/5 focus:border-orange-400/40'}`}
-              placeholder="--:--"
-              value={user.timeOut}
-              autoComplete="one-time-code"
-              spellCheck={false}
-              data-lpignore="true"
-              name={`timeout-${user.id}`}
-              onChange={(e) => updateUser(user.id, 'timeOut', e.target.value)}
-              onBlur={() => checkAndLockRow(user.id)}
-              onKeyDown={(e) => { if (e.key === 'Enter') checkAndLockRow(user.id); handleUniversalKeyDown(e, user.id, 'timeOut', currentData.users, 'users') }}
-            />
+            {/* Time In: input + AM/PM toggle */}
+            <div className="flex flex-col items-center w-full">
+              <input
+                disabled={isLockedByTimeout || isEntryLocked}
+                readOnly={false}
+                tabIndex={0}
+                id={`timeIn-${user.id}`}
+                className={`bg-transparent w-full text-center text-xs font-mono font-bold focus:outline-none border-b placeholder-slate-700/50 disabled:cursor-not-allowed ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : isEntryLocked ? 'text-zinc-500 border-transparent cursor-not-allowed' : 'text-orange-400/80 border-white/5 focus:border-orange-400/40'}`}
+                placeholder="--:--"
+                value={user.timeIn}
+                autoComplete="one-time-code"
+                spellCheck={false}
+                data-lpignore="true"
+                name={`timein-${user.id}`}
+                onClick={(e) => (e.target as HTMLInputElement).focus()}
+                onChange={(e) => updateUser(user.id, 'timeIn', e.target.value)}
+                onKeyDown={(e) => handleUniversalKeyDown(e, user.id, 'timeIn', currentData.users, 'users')}
+              />
+              {!isLockedByTimeout && (
+                <div className="flex gap-px mt-px">
+                  <button
+                    tabIndex={-1}
+                    onMouseDown={(e) => { e.preventDefault(); updateUser(user.id, 'timeInPeriod', 'AM'); }}
+                    className={`text-[7px] font-black px-0.5 leading-none rounded-sm select-none ${(user.timeInPeriod || sysPeriod) === 'AM' ? 'text-orange-400 bg-orange-400/25' : 'text-slate-600 hover:text-slate-400'}`}
+                    style={{ WebkitFontSmoothing: 'antialiased', transform: 'translateZ(0)' }}
+                  >AM</button>
+                  <button
+                    tabIndex={-1}
+                    onMouseDown={(e) => { e.preventDefault(); updateUser(user.id, 'timeInPeriod', 'PM'); }}
+                    className={`text-[7px] font-black px-0.5 leading-none rounded-sm select-none ${(user.timeInPeriod || 'AM') === 'PM' ? 'text-orange-400 bg-orange-400/25' : 'text-slate-600 hover:text-slate-400'}`}
+                    style={{ WebkitFontSmoothing: 'antialiased', transform: 'translateZ(0)' }}
+                  >PM</button>
+                </div>
+              )}
+            </div>
+            {/* Time Out: input + AM/PM toggle */}
+            <div className="flex flex-col items-center w-full">
+              <input
+                disabled={isLockedByTimeout || isEntryLocked}
+                readOnly={false}
+                tabIndex={0}
+                id={`timeOut-${user.id}`}
+                className={`bg-transparent w-full text-center text-xs font-mono font-bold focus:outline-none border-b placeholder-slate-700/50 disabled:cursor-not-allowed ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : isEntryLocked ? 'text-zinc-500 border-transparent cursor-not-allowed' : isWarning ? 'text-red-400 border-red-500/40' : 'text-orange-400/80 border-white/5 focus:border-orange-400/40'}`}
+                placeholder="--:--"
+                value={user.timeOut}
+                autoComplete="one-time-code"
+                spellCheck={false}
+                data-lpignore="true"
+                name={`timeout-${user.id}`}
+                onClick={(e) => (e.target as HTMLInputElement).focus()}
+                onChange={(e) => updateUser(user.id, 'timeOut', e.target.value)}
+                onKeyDown={(e) => handleUniversalKeyDown(e, user.id, 'timeOut', currentData.users, 'users')}
+              />
+              {!isLockedByTimeout && (
+                <div className="flex gap-px mt-px">
+                  <button
+                    tabIndex={-1}
+                    onMouseDown={(e) => { e.preventDefault(); updateUser(user.id, 'timeOutPeriod', 'AM'); }}
+                    className={`text-[7px] font-black px-0.5 leading-none rounded-sm select-none ${(user.timeOutPeriod || sysPeriod) === 'AM' ? 'text-orange-400 bg-orange-400/25' : 'text-slate-600 hover:text-slate-400'}`}
+                    style={{ WebkitFontSmoothing: 'antialiased', transform: 'translateZ(0)' }}
+                  >AM</button>
+                  <button
+                    tabIndex={-1}
+                    onMouseDown={(e) => { e.preventDefault(); updateUser(user.id, 'timeOutPeriod', 'PM'); }}
+                    className={`text-[7px] font-black px-0.5 leading-none rounded-sm select-none ${(user.timeOutPeriod || sysPeriod) === 'PM' ? 'text-orange-400 bg-orange-400/25' : 'text-slate-600 hover:text-slate-400'}`}
+                    style={{ WebkitFontSmoothing: 'antialiased', transform: 'translateZ(0)' }}
+                  >PM</button>
+                </div>
+              )}
+            </div>
             {/* DUR — Dedicated duration display column */}
-            {(() => { const dur = calculateTotalTime(user.timeIn, user.timeOut); return (
+            {(() => { const dur = calculateTotalTime(user.timeIn, user.timeOut, user.timeInPeriod || sysPeriod, user.timeOutPeriod || sysPeriod); return (
             <div className="flex items-center justify-center">
               {dur ? (
                 <span className="text-cyan-400 text-xs font-black tracking-wide bg-cyan-500/10 border border-cyan-500/30 rounded px-1.5 py-0.5 leading-none">{dur}</span>
@@ -1800,6 +2174,8 @@ export default function ClickDashboard() {
             <div className="amount-cell-wrapper relative px-1">
               <input
                 disabled={isLockedByTimeout || isEntryLocked}
+                readOnly={false}
+                tabIndex={0}
                 id={`amount-${user.id}`}
                 type="number"
                 className={`w-full text-center text-sm font-mono font-black focus:outline-none border-b placeholder-slate-700/50 disabled:cursor-not-allowed ${isLockedByTimeout ? 'bg-transparent text-zinc-600 border-transparent' : isEntryLocked ? 'bg-transparent text-orange-300 border-yellow-500/30' : 'bg-transparent border-white/5 focus:border-orange-400/40 ' + (showTenMinuteWarning || isWarning ? '' : 'text-orange-400')}`}
@@ -1809,9 +2185,10 @@ export default function ClickDashboard() {
                 spellCheck={false}
                 data-lpignore="true"
                 name={`amount-${user.id}`}
+                onClick={(e) => (e.target as HTMLInputElement).focus()}
                 onChange={(e) => updateUser(user.id, 'amount', e.target.value)}
-                onBlur={() => checkAndLockRow(user.id)}
-                onKeyDown={(e) => { if (e.key === 'Enter') checkAndLockRow(user.id); handleUniversalKeyDown(e, user.id, 'amount', currentData.users, 'users') }}
+                onBlur={() => checkAndLockRow(user.id, 'amount')}
+                onKeyDown={(e) => { if (e.key === 'Enter') checkAndLockRow(user.id, 'amount'); handleUniversalKeyDown(e, user.id, 'amount', currentData.users, 'users') }}
               />
             </div>
             {/* Rough Note box — manual scratch pad, no effect on calculations */}
@@ -1826,8 +2203,8 @@ export default function ClickDashboard() {
               ) : (
                 <input
                   type="text"
-                  value={rowNote[noteField]}
-                  onChange={(e) => updateNote(rowNote.id, noteField, e.target.value)}
+                  value={rowNote[noteField] ?? ''}
+                  onChange={(e) => updateNote(noteIndex, noteField, e.target.value)}
                   className="w-full bg-black/20 border border-dotted border-yellow-700/40 text-yellow-400/80 text-center focus:outline-none focus:border-yellow-500 rounded-sm placeholder-yellow-900/40 font-mono"
                   placeholder="~"
                   maxLength={6}
@@ -1845,12 +2222,207 @@ export default function ClickDashboard() {
           </div>
         );
       })}
-      {/* Virtual bottom spacer — maintains scroll height for off-screen rows below */}
-      {bottomPad > 0 && <div style={{ height: bottomPad }} aria-hidden="true" />}
+      {/* Bottom spacer — fills the height of rows scrolled below the viewport */}
+      {visEnd < rowCount && <div style={{ height: (rowCount - visEnd) * ROW_H }} aria-hidden="true" />}
     </div>
   )};
 
   if (!mounted) return null;
+
+  // Full-screen lock gate — all data stays hidden until authenticated
+  if (!isAuthenticated) return (
+    <div style={{
+      position: 'fixed', inset: 0, zIndex: 9999,
+      background: 'radial-gradient(ellipse at 50% 40%, #0d1528 0%, #020617 60%, #000 100%)',
+      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+      fontFamily: 'monospace', WebkitFontSmoothing: 'antialiased', overflow: 'hidden',
+    }}>
+      <style>{`
+        @keyframes lock-scan {
+          0% { transform: translateY(-100%); opacity: 0; }
+          10% { opacity: 1; }
+          90% { opacity: 1; }
+          100% { transform: translateY(100vh); opacity: 0; }
+        }
+        @keyframes lock-amber-pulse {
+          0%, 100% { text-shadow: 0 0 8px rgba(251,191,36,0.5), 0 0 20px rgba(251,191,36,0.3); }
+          50% { text-shadow: 0 0 16px rgba(251,191,36,0.9), 0 0 40px rgba(251,191,36,0.5), 0 0 60px rgba(251,191,36,0.2); }
+        }
+        @keyframes lock-border-pulse {
+          0%, 100% { box-shadow: 0 0 0 1px rgba(251,191,36,0.15), inset 0 0 40px rgba(251,191,36,0.03); }
+          50% { box-shadow: 0 0 0 1px rgba(251,191,36,0.3), 0 0 30px rgba(251,191,36,0.08), inset 0 0 40px rgba(251,191,36,0.06); }
+        }
+        @keyframes lock-icon-glow {
+          0%, 100% { filter: drop-shadow(0 0 8px rgba(251,191,36,0.5)) drop-shadow(0 0 20px rgba(251,191,36,0.2)); }
+          50% { filter: drop-shadow(0 0 18px rgba(251,191,36,0.9)) drop-shadow(0 0 40px rgba(251,191,36,0.4)); }
+        }
+        @keyframes lock-corner-blink {
+          0%, 100% { opacity: 0.4; }
+          50% { opacity: 1; }
+        }
+        .lock-amber-pulse { animation: lock-amber-pulse 3s ease-in-out infinite; }
+        .lock-border-pulse { animation: lock-border-pulse 3s ease-in-out infinite; }
+        .lock-icon-glow { animation: lock-icon-glow 2.5s ease-in-out infinite; }
+        .lock-corner { animation: lock-corner-blink 2s ease-in-out infinite; }
+      `}</style>
+
+      {/* Grid pattern */}
+      <div style={{
+        position: 'absolute', inset: 0, pointerEvents: 'none',
+        backgroundImage: 'linear-gradient(rgba(251,191,36,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(251,191,36,0.04) 1px, transparent 1px)',
+        backgroundSize: '48px 48px',
+      }} />
+
+      {/* Radial vignette */}
+      <div style={{
+        position: 'absolute', inset: 0, pointerEvents: 'none',
+        background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.7) 100%)',
+      }} />
+
+      {/* Scan line */}
+      <div style={{
+        position: 'absolute', left: 0, right: 0, height: 2, pointerEvents: 'none',
+        background: 'linear-gradient(90deg, transparent 0%, rgba(251,191,36,0.15) 20%, rgba(251,191,36,0.4) 50%, rgba(251,191,36,0.15) 80%, transparent 100%)',
+        animation: 'lock-scan 6s linear infinite',
+        zIndex: 1,
+      }} />
+
+      {/* Corner decorations */}
+      {[
+        { top: 24, left: 24, borderTop: '2px solid rgba(251,191,36,0.5)', borderLeft: '2px solid rgba(251,191,36,0.5)' },
+        { top: 24, right: 24, borderTop: '2px solid rgba(251,191,36,0.5)', borderRight: '2px solid rgba(251,191,36,0.5)' },
+        { bottom: 24, left: 24, borderBottom: '2px solid rgba(251,191,36,0.5)', borderLeft: '2px solid rgba(251,191,36,0.5)' },
+        { bottom: 24, right: 24, borderBottom: '2px solid rgba(251,191,36,0.5)', borderRight: '2px solid rgba(251,191,36,0.5)' },
+      ].map((s, i) => (
+        <div key={i} className="lock-corner" style={{ position: 'absolute', width: 20, height: 20, ...s }} />
+      ))}
+
+      {/* Glassmorphism card */}
+      <div className="lock-border-pulse" style={{
+        position: 'relative', zIndex: 2,
+        width: 360, maxWidth: '92vw',
+        background: 'rgba(10,15,30,0.75)',
+        backdropFilter: 'blur(20px)',
+        WebkitBackdropFilter: 'blur(20px)',
+        border: '1px solid rgba(251,191,36,0.2)',
+        borderRadius: 16,
+        padding: '40px 36px 32px',
+        display: 'flex', flexDirection: 'column', alignItems: 'center',
+      }}>
+        {/* Top bracket lines on card */}
+        <div style={{ position: 'absolute', top: -1, left: 32, right: 32, height: 2, background: 'linear-gradient(90deg, transparent, rgba(251,191,36,0.6), transparent)' }} />
+        <div style={{ position: 'absolute', bottom: -1, left: 32, right: 32, height: 2, background: 'linear-gradient(90deg, transparent, rgba(251,191,36,0.3), transparent)' }} />
+
+        {/* Lock icon */}
+        <div className="lock-icon-glow" style={{ fontSize: 52, lineHeight: 1, marginBottom: 20 }}>🔐</div>
+
+        {/* Status chip */}
+        <div style={{
+          display: 'inline-flex', alignItems: 'center', gap: 6,
+          background: 'rgba(220,38,38,0.12)', border: '1px solid rgba(220,38,38,0.35)',
+          borderRadius: 4, padding: '3px 10px', marginBottom: 20,
+        }}>
+          <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#dc2626', display: 'inline-block', boxShadow: '0 0 6px #dc2626' }} />
+          <span style={{ color: '#fca5a5', fontSize: 9, fontWeight: 900, letterSpacing: '0.25em' }}>SYSTEM LOCKED</span>
+        </div>
+
+        {/* Headline */}
+        <div className="lock-amber-pulse" style={{
+          fontSize: 10, fontWeight: 900, letterSpacing: '0.22em',
+          color: '#fbbf24', textTransform: 'uppercase',
+          textAlign: 'center', lineHeight: 1.7, marginBottom: 28,
+        }}>
+          ENTER MASTER KEY TO PROCEED
+        </div>
+
+        {/* Divider */}
+        <div style={{ width: '100%', height: 1, background: 'linear-gradient(90deg, transparent, rgba(251,191,36,0.2), transparent)', marginBottom: 24 }} />
+
+        {/* Input */}
+        <div style={{ width: '100%' }}>
+          <div style={{ fontSize: 8, color: '#64748b', letterSpacing: '0.25em', marginBottom: 6, fontWeight: 700 }}>
+            AUTH KEY
+          </div>
+          <input
+            autoFocus
+            type="password"
+            value={lockInput}
+            onChange={(e) => { setLockInput(e.target.value); setLockError(false); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') handleUnlock(); }}
+            placeholder="••••••••••••••"
+            style={{
+              width: '100%', boxSizing: 'border-box',
+              background: 'rgba(2,6,23,0.8)',
+              border: lockError ? '1px solid rgba(220,38,38,0.8)' : '1px solid rgba(251,191,36,0.35)',
+              borderRadius: 8, padding: '13px 16px',
+              color: '#f1f5f9', fontSize: 14, fontFamily: 'monospace', fontWeight: 700,
+              outline: 'none', letterSpacing: '0.2em',
+              boxShadow: lockError
+                ? '0 0 0 3px rgba(220,38,38,0.15), inset 0 1px 4px rgba(0,0,0,0.6)'
+                : '0 0 0 0px transparent, inset 0 1px 4px rgba(0,0,0,0.6)',
+              transition: 'border-color 0.15s, box-shadow 0.15s',
+              WebkitFontSmoothing: 'antialiased',
+            }}
+          />
+
+          {/* Error */}
+          {lockError && (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              marginTop: 10, padding: '7px 12px',
+              background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.3)', borderRadius: 6,
+            }}>
+              <span style={{ color: '#ef4444', fontSize: 11, fontWeight: 900 }}>✕</span>
+              <span style={{
+                color: '#ef4444', fontSize: 10, fontWeight: 900, letterSpacing: '0.2em',
+                textShadow: '1px 1px 0 rgba(0,0,0,0.9)', WebkitFontSmoothing: 'antialiased',
+              }}>ACCESS DENIED — INVALID KEY</span>
+            </div>
+          )}
+
+          {/* Unlock button */}
+          <button
+            onClick={handleUnlock}
+            style={{
+              marginTop: 16, width: '100%',
+              background: 'linear-gradient(135deg, rgba(251,191,36,0.18) 0%, rgba(251,191,36,0.08) 100%)',
+              border: '1px solid rgba(251,191,36,0.55)',
+              borderRadius: 8, padding: '13px 0',
+              color: '#fbbf24', fontSize: 11, fontWeight: 900,
+              letterSpacing: '0.35em', textTransform: 'uppercase',
+              cursor: 'pointer', fontFamily: 'monospace',
+              boxShadow: '0 0 16px rgba(251,191,36,0.1)',
+              WebkitFontSmoothing: 'antialiased',
+              transition: 'background 0.15s, box-shadow 0.15s, border-color 0.15s',
+            }}
+            onMouseEnter={(e) => {
+              const el = e.currentTarget;
+              el.style.background = 'linear-gradient(135deg, rgba(251,191,36,0.28) 0%, rgba(251,191,36,0.16) 100%)';
+              el.style.boxShadow = '0 0 28px rgba(251,191,36,0.25)';
+              el.style.borderColor = 'rgba(251,191,36,0.8)';
+            }}
+            onMouseLeave={(e) => {
+              const el = e.currentTarget;
+              el.style.background = 'linear-gradient(135deg, rgba(251,191,36,0.18) 0%, rgba(251,191,36,0.08) 100%)';
+              el.style.boxShadow = '0 0 16px rgba(251,191,36,0.1)';
+              el.style.borderColor = 'rgba(251,191,36,0.55)';
+            }}
+          >
+            ⬡ &nbsp;UNLOCK SYSTEM
+          </button>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div style={{
+        position: 'absolute', bottom: 20, zIndex: 2,
+        fontSize: 8, color: '#1e293b', letterSpacing: '0.3em', fontWeight: 700,
+        textTransform: 'uppercase',
+      }}>
+        SPIDER STATION v06 · AUTHORIZED ACCESS ONLY
+      </div>
+    </div>
+  );
 
   return (
     <>
@@ -1866,11 +2438,16 @@ export default function ClickDashboard() {
     )}
 
     <div
-      className={`h-screen flex flex-col ${t.appBg} animate-gradient-bg ${t.textMain} font-sans overflow-hidden relative transition-colors duration-500 ${showRotationOverlay ? 'hidden' : ''}`}
+      className={`h-screen flex flex-col font-sans overflow-hidden relative ${showRotationOverlay ? 'hidden' : ''}`}
       style={{
+        /* Hardcoded hex — immune to Tailwind v4 CSS-variable failures */
+        background: '#000000',
+        color: '#ffffff',
         minHeight: '100vh', touchAction: 'pan-y',
-        // Task 3: per-theme accent RGB for CSS variable-driven neon focus glow
         '--accent-rgb': (t as any).accentRgb ?? '34,211,238',
+        WebkitFontSmoothing: 'antialiased',
+        MozOsxFontSmoothing: 'grayscale',
+        textRendering: 'optimizeLegibility',
       } as React.CSSProperties}
       onClick={(e) => {
         // Close both panels when clicking on main content area (but not on child elements)
@@ -1884,12 +2461,12 @@ export default function ClickDashboard() {
       <div className={`flex flex-col h-full ${isPortrait ? '' : 'mobile-landscape-scaler'}`}>
         {renderDetailsModal()} {renderAuthModal()} {renderChangePassModal()} {renderPoliceModal()}
 
-        <header className={`flex justify-between items-center px-4 py-2 ${t.panelBg} border-b ${t.border} shadow-2xl shrink-0 z-50 relative h-[70px] backdrop-blur-md`}>
+        <header className={`flex justify-between items-center px-4 py-2 border-b ${t.border} shadow-2xl shrink-0 z-50 relative h-[70px]`} style={{ background: '#0a0f1a', backdropFilter: 'blur(12px)' }}>
           <div className="shrink-0 z-20">{renderMonthNavigator()}</div>
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 overflow-hidden"><div className="animate-bounce-text flex items-center"><h1 className="text-3xl md:text-5xl font-black tracking-tightest italic text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-orange-500 to-yellow-400 drop-shadow-[0_0_12px_rgba(255,140,0,0.6)] transform skew-x-[-10deg] px-4 opacity-70">⚡ WELCOME SPIDER STATION ⚡</h1></div></div>
-          <div className={`flex items-center gap-6 z-20 ${t.panelBg} pl-6 pr-2 rounded-l-2xl border-l ${t.border} py-1 shadow-xl`}>
+          <div className="flex items-center gap-6 z-20 pl-6 pr-2 rounded-l-2xl border-l border-slate-700/50 py-1 shadow-xl" style={{ background: '#111827' }}>
              <BrightnessControl />
-             <button onClick={cycleTheme} className={`w-10 h-10 rounded-full ${t.button} shadow-lg border border-white/20 flex items-center justify-center text-lg hover:scale-110 transition-transform active:rotate-180 duration-500`} title="Switch Theme">🎨</button>
+             {/* Theme toggle removed — dark mode locked for production */}
              <div className="flex items-center gap-3">
                {/* Neon-Gold Manual Save button */}
                <button
@@ -1911,20 +2488,49 @@ export default function ClickDashboard() {
 
         {(currentView !== 'financials' && currentView !== 'analytics') && renderCabinsLeftCounter()}
 
-        <main ref={mainScrollRef as React.RefObject<HTMLElement>} className="flex-1 overflow-y-auto overflow-x-hidden max-h-[calc(100vh-200px)] custom-scrollbar p-2 relative" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <main
+          ref={mainScrollRef as React.RefObject<HTMLElement>}
+          className="flex-1 overflow-y-auto overflow-x-hidden max-h-[calc(100vh-200px)] custom-scrollbar p-2 relative"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            if (scrollRafRef.current) return;
+            scrollRafRef.current = requestAnimationFrame(() => {
+              setSectionScrollTop(el.scrollTop);
+              if (sectionViewH !== el.clientHeight) setSectionViewH(el.clientHeight);
+              scrollRafRef.current = null;
+            });
+          }}
+        >
           {currentView === 'users' && (
             <>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start" style={{ width: '100%' }}>
-                <div style={{ width: '100%' }}>{renderUserBlock(0, Math.ceil((currentData.users || []).length / 2), 'a')}</div>
-                <div style={{ width: '100%' }}>{renderUserBlock(Math.ceil((currentData.users || []).length / 2), (currentData.users || []).length, 'b')}</div>
-              </div>
+              {(() => {
+                // Grid is always 300 slots; archived rows sit before the grid and must not shift section indices
+                const arcCount = (currentData.users || []).filter((u: any) => u.isArchived).length;
+                const gridStart = arcCount;
+                const gridMid = arcCount + 150;
+                const gridEnd = arcCount + 300;
+                return (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start" style={{ width: '100%' }}>
+                    <div style={{ width: '100%' }}>{renderUserBlock(gridStart, gridMid, 'a', sectionScrollTop, sectionViewH)}</div>
+                    <div key={`section2-${arcCount}`} style={{ width: '100%' }}>{renderUserBlock(gridMid, gridEnd, 'b', sectionScrollTop, sectionViewH)}</div>
+                  </div>
+                );
+              })()}
               <div className="flex justify-center pb-32 pt-4">
-                <button
-                  onClick={addUserRow}
-                  className={`px-6 py-3 ${t.button} text-white rounded-lg font-bold border border-white/20 flex items-center gap-2 hover:opacity-80 transition-opacity`}
-                >
-                  <span className="text-lg">+</span> Add Row
-                </button>
+                {(() => {
+                  const activeCount = (currentData.users || []).filter((u: any) => !u.isArchived).length;
+                  const atCap = activeCount >= 300;
+                  return (
+                    <button
+                      onClick={addUserRow}
+                      disabled={atCap}
+                      className={`px-6 py-3 ${t.button} text-white rounded-lg font-bold border border-white/20 flex items-center gap-2 transition-opacity ${atCap ? 'opacity-30 cursor-not-allowed' : 'hover:opacity-80'}`}
+                    >
+                      <span className="text-lg">+</span> {atCap ? 'Max 300 Rows' : 'Add Row'}
+                    </button>
+                  );
+                })()}
               </div>
             </>
           )}
@@ -2025,7 +2631,7 @@ export default function ClickDashboard() {
           {currentView === 'analytics' && renderAnalytics()}
         </main>
 
-        <nav className={`shrink-0 ${t.panelBg} border-t ${t.border} p-2 flex flex-wrap justify-around items-center gap-2 w-full shadow-[0_-5px_20px_rgba(0,0,0,0.8)] z-50 backdrop-blur-md`}>
+        <nav className="shrink-0 border-t border-slate-700/50 p-2 flex flex-wrap justify-around items-center gap-2 w-full shadow-[0_-5px_20px_rgba(0,0,0,0.8)] z-50" style={{ background: '#0a0f1a' }}>
 
           {/* ── GROUPED: Users + HISAB ── */}
           <div className="flex flex-row items-center gap-1 px-1 py-1 rounded-2xl bg-white/[0.04] border border-white/[0.07]">
@@ -2442,27 +3048,27 @@ export default function ClickDashboard() {
         </AnimatePresence>
 
         {/* TRIGGER BUTTONS FOR THE PANELS */}
-        <button
-          onClick={() => {
-            setShowCafePanel(true);
-            setShowReportsPanel(false); // Close reports panel if open
-          }}
-          className={`fixed left-0 top-1/2 transform -translate-y-1/2 -translate-x-1/2 z-[99] ${t.panelBg} border ${t.border} px-2 py-4 rounded-l-lg font-bold ${t.textAccent} rotate-180 writing-vertical origin-center`}
-          style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
-        >
-          CAFE
-        </button>
+        {/* CAFE tab — pointer-events-none wrapper so content area is never blocked */}
+        <div className="pointer-events-none fixed left-0 top-1/2 -translate-y-1/2 z-[5]">
+          <button
+            onClick={() => { setShowCafePanel(true); setShowReportsPanel(false); }}
+            className={`pointer-events-auto -translate-x-[calc(100%-8px)] hover:translate-x-0 transition-transform duration-200 ${t.panelBg} border ${t.border} px-2 py-4 rounded-l-lg font-bold ${t.textAccent} rotate-180`}
+            style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
+          >
+            CAFE
+          </button>
+        </div>
 
-        <button
-          onClick={() => {
-            setShowReportsPanel(true);
-            setShowCafePanel(false); // Close cafe panel if open
-          }}
-          className={`fixed right-0 top-1/2 transform -translate-y-1/2 translate-x-1/2 z-[99] ${t.panelBg} border ${t.border} px-2 py-4 rounded-r-lg font-bold ${t.textAccent} writing-vertical origin-center`}
-          style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
-        >
-          REPORTS
-        </button>
+        {/* REPORTS tab — pointer-events-none wrapper so content area is never blocked */}
+        <div className="pointer-events-none fixed right-0 top-1/2 -translate-y-1/2 z-[5]">
+          <button
+            onClick={() => { setShowReportsPanel(true); setShowCafePanel(false); }}
+            className={`pointer-events-auto translate-x-[calc(100%-8px)] hover:translate-x-0 transition-transform duration-200 ${t.panelBg} border ${t.border} px-2 py-4 rounded-r-lg font-bold ${t.textAccent}`}
+            style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
+          >
+            REPORTS
+          </button>
+        </div>
       </div>
     </div>
     </>

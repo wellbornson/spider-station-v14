@@ -92,7 +92,7 @@ export class BackupService {
   // Create backup data from local storage
   private async createBackupData(): Promise<BackupData> {
     // Get all data from local storage
-    const savedData = localStorage.getItem('CLICK_CAFE_DB_V1');
+    const savedData = localStorage.getItem('CLICK_CAFE_DB_V2');
     let parsedData: any = {};
     
     if (savedData) {
@@ -229,7 +229,7 @@ export class BackupService {
       }
 
       // Get current data
-      const currentData = localStorage.getItem('CLICK_CAFE_DB_V1');
+      const currentData = localStorage.getItem('CLICK_CAFE_DB_V2');
       let currentParsed: any = {};
 
       if (currentData) {
@@ -257,7 +257,7 @@ export class BackupService {
       };
 
       // Save merged data
-      localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(mergedData));
+      localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(mergedData));
 
       const endTime = performance.now();
       console.log(`Legacy data imported successfully in ${(endTime - startTime).toFixed(2)}ms`);

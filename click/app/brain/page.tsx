@@ -32,7 +32,7 @@ interface BrainResult {
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Brain Search Engine — scans all localStorage keys in one synchronous pass
-//  Sources: CLICK_CAFE_DB_V1 (masterData + archivedData) + MUNSHI_RECORDS_*
+//  Sources: CLICK_CAFE_DB_V2 (masterData + archivedData) + MUNSHI_RECORDS_*
 //
 //  Two modes:
 //    NAME  — partial match (case-insensitive): "Ali" → "Ali Khan", "M Ali"…
@@ -78,7 +78,7 @@ function brainSearchByCabin(cabinTarget: string): BrainResult | null {
   };
 
   try {
-    const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+    const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
     if (raw) {
       const parsed = JSON.parse(raw);
       const md: Record<string, any> = parsed.masterData || {};
@@ -186,9 +186,9 @@ function brainSearch(query: string): BrainResult | null {
     });
   };
 
-  // ── Primary source: CLICK_CAFE_DB_V1 ──────────────────────────────────────
+  // ── Primary source: CLICK_CAFE_DB_V2 ──────────────────────────────────────
   try {
-    const rawDb = localStorage.getItem('CLICK_CAFE_DB_V1');
+    const rawDb = localStorage.getItem('CLICK_CAFE_DB_V2');
     if (rawDb) {
       const parsed = JSON.parse(rawDb);
 

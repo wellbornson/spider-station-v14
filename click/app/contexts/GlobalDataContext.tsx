@@ -24,9 +24,12 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
     // On first load at a fresh client machine this flag won't exist, so nothing
     // is cleared. If old developer data somehow persists, clear the flag key
     // manually in DevTools once to trigger a full wipe.
-    if (!localStorage.getItem('CLICK_HANDOVER_RESET_V1')) {
+    if (!localStorage.getItem('CLICK_HANDOVER_RESET_V2')) {
       const keysToWipe = [
-        'CLICK_CAFE_DB_V1',
+        // Current DB key (prod)
+        'CLICK_CAFE_DB_V2',
+        // Legacy keys from previous builds — wipe any dev/test data
+        'CLICK_CAFE_DB_V2',
         'CLICK_CAFE_USERS',
         'CLICK_CAFE_WORKERS',
         'CLICK_CAFE_EXPENSES',
@@ -36,6 +39,13 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
         'CLICK_CAFE_WIPED_V2',
         'CLICK_CAFE_WIPED_V3',
         'CLICK_CAFE_WIPED_V4',
+        'CLICK_CAFE_WIPED_V5',
+        'CLICK_CAFE_WIPED_V6',
+        'CLICK_CAFE_WIPED_V7',
+        'CLICK_HANDOVER_RESET_V1',
+        // Auth keys (force fresh login)
+        'spider_station_auth',
+        'spider_station_auth_v2',
       ];
       // Also wipe any HISAB monthly records
       Object.keys(localStorage).forEach(k => {
@@ -43,13 +53,13 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
       });
       keysToWipe.forEach(k => localStorage.removeItem(k));
       sessionStorage.clear();
-      localStorage.setItem('CLICK_HANDOVER_RESET_V1', '1');
+      localStorage.setItem('CLICK_HANDOVER_RESET_V2', '1');
     }
     // ─────────────────────────────────────────────────────────────────────────
 
     // One-time wipe: strip blank auto-filled rows from all saved days (migration v2)
     if (!localStorage.getItem('CLICK_CAFE_WIPED_V2')) {
-      const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
@@ -68,7 +78,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
               }
             });
           }
-          localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(parsed));
+          localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(parsed));
         } catch (_) { /* ignore */ }
       }
       localStorage.setItem('CLICK_CAFE_WIPED_V2', '1');
@@ -79,7 +89,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
     // V3 uses the same stricter rule as the runtime filter in getCurrentData:
     // a row must have a real name, a real cabin number, OR a real non-zero amount.
     if (!localStorage.getItem('CLICK_CAFE_WIPED_V3')) {
-      const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
@@ -96,7 +106,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
               }
             });
           }
-          localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(parsed));
+          localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(parsed));
         } catch (_) { /* ignore */ }
       }
       localStorage.setItem('CLICK_CAFE_WIPED_V3', '1');
@@ -107,7 +117,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
     // V4 enforces the strictest rule: a row MUST have a non-empty name.
     // This matches the save-time sanitizer in page.tsx so the two are in sync.
     if (!localStorage.getItem('CLICK_CAFE_WIPED_V4')) {
-      const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
@@ -130,7 +140,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
                 : [],
             })).filter((archive: any) => archive.users.length > 0);
           }
-          localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(parsed));
+          localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(parsed));
         } catch (_) { /* ignore */ }
       }
       localStorage.setItem('CLICK_CAFE_WIPED_V4', '1');
@@ -144,7 +154,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
     // that matches its auto-generated serial position as "never touched" and wipe
     // the cabinNumber so the field appears blank on screen.
     if (!localStorage.getItem('CLICK_CAFE_WIPED_V5')) {
-      const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
@@ -164,7 +174,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
               });
             });
           }
-          localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(parsed));
+          localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(parsed));
         } catch (_) { /* ignore */ }
       }
       localStorage.setItem('CLICK_CAFE_WIPED_V5', '1');
@@ -176,7 +186,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
     // This one-time pass strips any persisted cabinNumber from today's named rows
     // so the field appears blank and ready for fresh manual entry.
     if (!localStorage.getItem('CLICK_CAFE_WIPED_V6')) {
-      const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
@@ -187,7 +197,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
               parsed.masterData[todayKey].users = parsed.masterData[todayKey].users.map(
                 (u: any) => ({ ...u, cabinNumber: '' })
               );
-              localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(parsed));
+              localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(parsed));
             }
           }
         } catch (_) { /* ignore */ }
@@ -196,12 +206,51 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
     }
     // ─────────────────────────────────────────────────────────────────────────
 
+    // ── Migration v7: assign valid `no` (1-300) to rows missing it ──────────
+    // Old data may have rows with no `no` field, or `no` > 300.
+    // The grid placer in getCurrentData silently drops these rows.
+    // This migration patches them so no session data is lost after a reload.
+    if (!localStorage.getItem('CLICK_CAFE_WIPED_V7')) {
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed.masterData) {
+            Object.keys(parsed.masterData).forEach(key => {
+              const day = parsed.masterData[key];
+              if (!Array.isArray(day.users) || day.users.length === 0) return;
+              const usedNos = new Set<number>();
+              // First pass: collect valid `no` values already in use
+              day.users.forEach((u: any) => {
+                if (typeof u.no === 'number' && u.no >= 1 && u.no <= 300) {
+                  usedNos.add(u.no);
+                }
+              });
+              // Second pass: assign next free slot to rows with missing/invalid `no`
+              let nextSlot = 1;
+              day.users = day.users.map((u: any) => {
+                const valid = typeof u.no === 'number' && u.no >= 1 && u.no <= 300;
+                if (valid) return u;
+                while (usedNos.has(nextSlot) && nextSlot <= 300) nextSlot++;
+                if (nextSlot > 300) return u; // grid full — leave as-is
+                usedNos.add(nextSlot);
+                return { ...u, no: nextSlot++ };
+              });
+            });
+          }
+          localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(parsed));
+        } catch (_) { /* ignore */ }
+      }
+      localStorage.setItem('CLICK_CAFE_WIPED_V7', '1');
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
     // ── Task 5: Date-indexed loading ─────────────────────────────────────────
     // Parse the raw JSON once, then load ONLY the current month's keys into
     // memory. Historical months are kept in localStorage and pulled on demand
     // (when the user navigates to that date). This prevents 100 K+ rows from
     // ever landing in JS heap on startup.
-    const savedData = localStorage.getItem('CLICK_CAFE_DB_V1');
+    const savedData = localStorage.getItem('CLICK_CAFE_DB_V2');
     if (savedData) {
       try {
         const parsed = JSON.parse(savedData);
@@ -231,7 +280,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
   const refreshData = async () => {
     setIsSyncing(true);
     try {
-      const savedData = localStorage.getItem('CLICK_CAFE_DB_V1');
+      const savedData = localStorage.getItem('CLICK_CAFE_DB_V2');
       if (savedData) {
         const parsed = JSON.parse(savedData);
         if (parsed.masterData) {
@@ -258,7 +307,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
   // other months untouched. Never re-parses the entire JSON blob on every tick.
   const loadMonthData = (year: number, month: number) => {
     try {
-      const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (!parsed.masterData) return;
@@ -276,7 +325,7 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
   // Listen for storage events to sync across tabs/windows
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'CLICK_CAFE_DB_V1' && e.newValue) {
+      if (e.key === 'CLICK_CAFE_DB_V2' && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (parsed.masterData) {

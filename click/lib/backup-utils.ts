@@ -16,7 +16,7 @@ export interface BackupData {
 // Create a backup of the current data
 export async function createBackup(): Promise<BackupData> {
   // Get all data from local storage
-  const savedData = localStorage.getItem('CLICK_CAFE_DB_V1');
+  const savedData = localStorage.getItem('CLICK_CAFE_DB_V2');
   let parsedData: any = {};
   
   if (savedData) {
@@ -43,7 +43,7 @@ export async function createBackup(): Promise<BackupData> {
 export async function restoreFromBackup(backupData: BackupData): Promise<boolean> {
   try {
     // Get current data to preserve settings
-    const currentData = localStorage.getItem('CLICK_CAFE_DB_V1');
+    const currentData = localStorage.getItem('CLICK_CAFE_DB_V2');
     let currentParsed: any = {};
     
     if (currentData) {
@@ -69,7 +69,7 @@ export async function restoreFromBackup(backupData: BackupData): Promise<boolean
     };
 
     // Save merged data
-    localStorage.setItem('CLICK_CAFE_DB_V1', JSON.stringify(mergedData));
+    localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(mergedData));
     
     return true;
   } catch (error) {
@@ -109,7 +109,7 @@ export async function checkAndImportLegacyBackup(): Promise<boolean> {
 
 // Export data as JSON file for manual backup
 export function exportDataAsFile(filename: string = `click_backup_${new Date().toISOString().split('T')[0]}.json`): void {
-  const data = localStorage.getItem('CLICK_CAFE_DB_V1');
+  const data = localStorage.getItem('CLICK_CAFE_DB_V2');
   
   if (data) {
     const blob = new Blob([data], { type: 'application/json' });

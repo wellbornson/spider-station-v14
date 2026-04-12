@@ -93,7 +93,7 @@ export function searchHistory(name: string): MunshiSearchResult | null {
 
   // ── Scan masterData (primary — has all historical saved days) ──
   try {
-    const raw = localStorage.getItem('CLICK_CAFE_DB_V1');
+    const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
     if (raw) {
       const parsed = JSON.parse(raw);
       const md: { [key: string]: any } = parsed.masterData || {};

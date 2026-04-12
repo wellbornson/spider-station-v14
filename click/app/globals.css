@@ -1,23 +1,76 @@
 @import "tailwindcss";
 
-@layer base {
-  body {
-    @apply bg-[#020617] text-white overflow-x-hidden;
-    touch-action: pan-y;
-    -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-  }
+/* ═══════════════════════════════════════════════════════════════════════════
+   NUCLEAR DARK MODE — hardcoded hex values, zero CSS variable dependency.
+   Tailwind v4 uses CSS custom properties for named colors. If those vars
+   fail to load, every gradient/class goes transparent → white screen.
+   These rules use raw hex so they ALWAYS fire regardless of Tailwind state.
+   ═══════════════════════════════════════════════════════════════════════════ */
+html, body {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  color-scheme: dark;
+  overscroll-behavior: none;
+  -webkit-overscroll-behavior: none;
+}
 
-  /* Classic Form Style Inputs */
+body {
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Next.js root mount point */
+#__next {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  min-height: 100vh;
+}
+
+/* ── Every row must be dark, text must be white ───────────────────────────── */
+.cv-row {
+  background-color: rgba(8, 14, 26, 0.95) !important;
+  color: #ffffff !important;
+  content-visibility: auto;
+  contain-intrinsic-size: 0 40px;
+  min-height: 40px;
+}
+
+/* Named-state row overrides — keep priority colors but force dark base */
+.cv-row.bg-slate-800\/90,
+.cv-row.frozen-row   { background-color: rgba(24, 24, 27, 0.95) !important; }
+.cv-row.bg-emerald-900\/30 { background-color: rgba(6, 40, 20, 0.9) !important; }
+.cv-row.bg-cyan-900\/40    { background-color: rgba(8, 51, 68, 0.9) !important; }
+
+/* Inputs stay transparent so the row background shows through */
+@layer base {
   input {
-    @apply bg-transparent text-white border-b border-slate-700 outline-none px-1 w-full font-mono text-sm transition-colors;
+    background-color: transparent !important;
+    color: #ffffff !important;
+    border-bottom: 1px solid rgba(100, 116, 139, 0.5);
+    outline: none;
+    padding-left: 4px;
+    padding-right: 4px;
+    width: 100%;
+    font-family: monospace;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: border-color 0.15s;
   }
 
   input:focus {
-    @apply border-cyan-400 bg-cyan-950/20;
+    border-bottom-color: rgb(34, 211, 238) !important;
+    background-color: rgba(8, 45, 78, 0.2) !important;
   }
 
   /* Remove number spinner */
@@ -28,53 +81,20 @@
   }
 }
 
-/* Mobile-specific styles to improve touch experience */
+/* Mobile */
 @media (max-width: 768px) {
-  body {
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: none;
-  }
-
-  /* Prevent elastic scrolling on iOS */
   html, body {
     -webkit-overflow-scrolling: touch;
     overflow: hidden;
-    overscroll-behavior: none;
   }
-
-  /* Specific container for scrolling content */
   .mobile-scroll-container {
     -webkit-overflow-scrolling: touch;
     overflow-y: auto;
   }
 }
 
-/* Additional styles to prevent bounce and improve mobile experience */
-html, body {
-  overscroll-behavior: none;
-  -webkit-overscroll-behavior: none;
-}
-
-/* Prevent bounce on scroll containers */
-.scroll-container {
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: none;
-  -webkit-overscroll-behavior: none;
-}
-
-/* Stylish Spider Scrollbar */
-::-webkit-scrollbar {
-  width: 12px;
-}
-::-webkit-scrollbar-track {
-  background: #1a1a1a;
-  border-radius: 10px;
-}
-::-webkit-scrollbar-thumb {
-  background: #FF8C00; /* Neon Orange */
-  border-radius: 10px;
-  border: 3px solid #1a1a1a;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #e67e22;
-}
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); border-radius: 6px; }
+::-webkit-scrollbar-thumb { background: linear-gradient(180deg,#f97316,#ea580c); border-radius: 6px; box-shadow: 0 0 6px rgba(249,115,22,0.5); }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg,#fb923c,#f97316); box-shadow: 0 0 12px rgba(249,115,22,0.8); }
