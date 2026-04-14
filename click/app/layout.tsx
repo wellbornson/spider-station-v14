@@ -25,7 +25,10 @@ export default function RootLayout({
         <meta name="x5-page-mode" content="app" />
         <meta name="browsermode" content="application" />
       </head>
-      <body className="antialiased overflow-hidden overflow-x-hidden h-screen w-screen" style={{ touchAction: 'pan-y' }}>
+      <body
+        className="antialiased overflow-hidden overflow-x-hidden h-screen w-screen"
+        style={{ touchAction: 'pan-y', backgroundColor: '#000000', color: '#ffffff', colorScheme: 'dark' }}
+      >
         <GlobalDataProvider>
           {children}
         </GlobalDataProvider>

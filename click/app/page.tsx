@@ -12,23 +12,151 @@ import SettingsModal from './components/SettingsModal';
 import { appendMunshiRecord, searchHistory, MunshiSearchResult } from '../lib/munshi-search';
 import { Wand2 } from 'lucide-react';
 import BrightnessControl from './components/BrightnessControl';
+import { THEMES } from './lib/themes';
 
 const ThreeDAnalytics = dynamic_import(() => import('../components/ThreeDAnalytics'), { ssr: false });
 
+// ─── AI MUNSHI — inline SVG logo ────────────────────────────────────────────
+// Pure vector: stays sharp at every zoom level, no image files needed.
+// Design: angular robotic face + neural-node crown + blue glow.
+function AiMunshiLogo({ size = 40, active = false, searching = false }: { size?: number; active?: boolean; searching?: boolean }) {
+  return (
+    <svg
+      width={size} height={size}
+      viewBox="0 0 48 48"
+      xmlns="http://www.w3.org/2000/svg"
+      style={{ display: 'block', flexShrink: 0 }}
+      aria-label="AI Munshi"
+    >
+      <defs>
+        {/* Soft glow for eyes and accent elements */}
+        <filter id="am-eye-glow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.8" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        {/* Stronger outer glow for active state */}
+        <filter id="am-outer-glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        {/* Face gradient — dark steel */}
+        <linearGradient id="am-face" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1a2540"/>
+          <stop offset="100%" stopColor="#060d1a"/>
+        </linearGradient>
+        {/* Eye fill — electric blue scan */}
+        <linearGradient id="am-eye" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#1d4ed8"/>
+          <stop offset="45%" stopColor="#60a5fa"/>
+          <stop offset="55%" stopColor="#93c5fd"/>
+          <stop offset="100%" stopColor="#1d4ed8"/>
+        </linearGradient>
+      </defs>
+
+      {/* ── NEURAL CROWN (top nodes) ── */}
+      <line x1="17" y1="5.5" x2="24" y2="3" stroke="#2563eb" strokeWidth="0.6" opacity="0.7"/>
+      <line x1="31" y1="5.5" x2="24" y2="3" stroke="#2563eb" strokeWidth="0.6" opacity="0.7"/>
+      <line x1="12" y1="7" x2="17" y2="5.5" stroke="#1e40af" strokeWidth="0.5" opacity="0.5"/>
+      <line x1="36" y1="7" x2="31" y2="5.5" stroke="#1e40af" strokeWidth="0.5" opacity="0.5"/>
+      <circle cx="24" cy="3" r="1.8" fill="#3b82f6" filter="url(#am-eye-glow)" opacity={searching ? 1 : 0.85}/>
+      <circle cx="17" cy="5.5" r="1.1" fill="#2563eb" opacity="0.75"/>
+      <circle cx="31" cy="5.5" r="1.1" fill="#2563eb" opacity="0.75"/>
+      <circle cx="12" cy="7" r="0.8" fill="#1d4ed8" opacity="0.55"/>
+      <circle cx="36" cy="7" r="0.8" fill="#1d4ed8" opacity="0.55"/>
+
+      {/* ── HEAD — angular octagon ── */}
+      <polygon
+        points="11,7 37,7 44,14 44,35 37,42 11,42 4,35 4,14"
+        fill="url(#am-face)"
+        stroke={active ? '#3b82f6' : '#1e3a5f'}
+        strokeWidth={active ? '1.4' : '1'}
+      />
+      {/* Active/searching outer glow ring */}
+      {(active || searching) && (
+        <polygon
+          points="11,7 37,7 44,14 44,35 37,42 11,42 4,35 4,14"
+          fill="none" stroke="#3b82f6" strokeWidth="2.5"
+          opacity="0.45" filter="url(#am-outer-glow)"
+        />
+      )}
+
+      {/* ── CROWN PLATE ── */}
+      <polygon points="15,7 33,7 37,11 11,11" fill="#0d1829" stroke="#1e3a5f" strokeWidth="0.6"/>
+      {/* Crown circuit traces */}
+      <line x1="18" y1="11" x2="18" y2="14" stroke="#1e40af" strokeWidth="0.5" opacity="0.6"/>
+      <line x1="30" y1="11" x2="30" y2="14" stroke="#1e40af" strokeWidth="0.5" opacity="0.6"/>
+      <line x1="18" y1="12.5" x2="30" y2="12.5" stroke="#162032" strokeWidth="0.4" opacity="0.7"/>
+      <circle cx="24" cy="12.5" r="0.9" fill="#2563eb" opacity="0.5"/>
+
+      {/* ── BROW RIDGE ── */}
+      <line x1="5" y1="16.5" x2="20" y2="16.5" stroke="#2563eb" strokeWidth="0.8" opacity="0.55"/>
+      <line x1="28" y1="16.5" x2="43" y2="16.5" stroke="#2563eb" strokeWidth="0.8" opacity="0.55"/>
+
+      {/* ── LEFT EYE ── */}
+      <polygon points="6,17.5 19,17.5 21.5,20.5 19,23.5 6,23.5 3.5,20.5" fill="#010810" stroke="#1e40af" strokeWidth="0.9"/>
+      <polygon points="7,18.5 18,18.5 20,20.5 18,22.5 7,22.5 5,20.5"
+        fill="url(#am-eye)" filter="url(#am-eye-glow)" opacity="0.95"/>
+      {/* Scan line */}
+      <line x1="4" y1="20.5" x2="21" y2="20.5" stroke="#ffffff" strokeWidth="0.35" opacity="0.45"/>
+      {/* Specular highlight */}
+      <line x1="7.5" y1="19" x2="11" y2="19" stroke="#ffffff" strokeWidth="0.7" opacity="0.45"/>
+
+      {/* ── RIGHT EYE ── */}
+      <polygon points="29,17.5 42,17.5 44.5,20.5 42,23.5 29,23.5 26.5,20.5" fill="#010810" stroke="#1e40af" strokeWidth="0.9"/>
+      <polygon points="30,18.5 41,18.5 43,20.5 41,22.5 30,22.5 28,20.5"
+        fill="url(#am-eye)" filter="url(#am-eye-glow)" opacity="0.95"/>
+      <line x1="27" y1="20.5" x2="44" y2="20.5" stroke="#ffffff" strokeWidth="0.35" opacity="0.45"/>
+      <line x1="30.5" y1="19" x2="34" y2="19" stroke="#ffffff" strokeWidth="0.7" opacity="0.45"/>
+
+      {/* ── NOSE / SENSOR BLOCK ── */}
+      <rect x="19.5" y="26" width="9" height="5.5" rx="1.2" fill="#080f1c" stroke="#162032" strokeWidth="0.6"/>
+      <circle cx="22" cy="28.8" r="1" fill="#2563eb" opacity={searching ? 0.9 : 0.6}/>
+      <circle cx="26" cy="28.8" r="1" fill="#2563eb" opacity={searching ? 0.9 : 0.6}/>
+      <line x1="22" y1="28.8" x2="26" y2="28.8" stroke="#1d4ed8" strokeWidth="0.4" opacity="0.5"/>
+
+      {/* ── CHEEK VENTS ── */}
+      <line x1="5.5" y1="25" x2="5.5" y2="31" stroke="#1e3a5f" strokeWidth="0.6" opacity="0.6"/>
+      <line x1="7" y1="27" x2="11" y2="27" stroke="#162032" strokeWidth="0.5" opacity="0.45"/>
+      <line x1="7" y1="29" x2="11" y2="29" stroke="#162032" strokeWidth="0.5" opacity="0.45"/>
+      <line x1="42.5" y1="25" x2="42.5" y2="31" stroke="#1e3a5f" strokeWidth="0.6" opacity="0.6"/>
+      <line x1="37" y1="27" x2="41" y2="27" stroke="#162032" strokeWidth="0.5" opacity="0.45"/>
+      <line x1="37" y1="29" x2="41" y2="29" stroke="#162032" strokeWidth="0.5" opacity="0.45"/>
+
+      {/* ── JAW / MOUTH GRILLE ── */}
+      <rect x="8" y="33" width="32" height="6.5" rx="1.2" fill="#060c18" stroke="#162032" strokeWidth="0.6"/>
+      {[11.5, 15.5, 19.5, 24, 28.5, 32.5, 36.5].map((x, i) => (
+        <line key={i} x1={x} y1="33.8" x2={x} y2="38.8" stroke="#1e40af" strokeWidth="0.45" opacity="0.5"/>
+      ))}
+      <rect x="9" y="35.5" width="30" height="1" rx="0.5" fill="#2563eb" opacity="0.25"/>
+
+      {/* ── EAR PANELS ── */}
+      <polygon points="4,21 6,18 6,23 4,24" fill="#0a1525" stroke="#162032" strokeWidth="0.5"/>
+      <polygon points="44,21 42,18 42,23 44,24" fill="#0a1525" stroke="#162032" strokeWidth="0.5"/>
+
+      {/* ── CHIN DETAIL ── */}
+      <line x1="14" y1="39.5" x2="34" y2="39.5" stroke="#1e40af" strokeWidth="0.5" opacity="0.4"/>
+      <line x1="17" y1="41" x2="31" y2="41" stroke="#162032" strokeWidth="0.4" opacity="0.3"/>
+    </svg>
+  );
+}
+// ────────────────────────────────────────────────────────────────────────────
+
 // --- CSS FOR ANIMATIONS ---
 const styles = `
-  @keyframes bounce-horizontal {
-    0%   { transform: translateX(110vw) translateZ(0); }
-    50%  { transform: translateX(-110%) translateZ(0); }
-    100% { transform: translateX(110vw) translateZ(0); }
+  @keyframes gentle-sway {
+    0%, 100% { transform: translateX(-8px) translateZ(0); }
+    50%       { transform: translateX(8px)  translateZ(0); }
   }
-  .animate-bounce-text {
-    position: absolute;
-    left: 0;
-    animation: bounce-horizontal 15s infinite ease-in-out;
-    white-space: nowrap;
+  .animate-sway {
+    animation: gentle-sway 4s ease-in-out infinite;
     will-change: transform;
   }
+  @keyframes am-searching {
+    0%, 100% { filter: drop-shadow(0 0 3px #3b82f6) drop-shadow(0 0 6px #1d4ed8); }
+    50%       { filter: drop-shadow(0 0 8px #60a5fa) drop-shadow(0 0 16px #3b82f6); }
+  }
+  .am-searching { animation: am-searching 0.9s ease-in-out infinite; }
+  .am-active    { filter: drop-shadow(0 0 5px #3b82f6) drop-shadow(0 0 10px #1d4ed8); }
   @keyframes munshi-pulse {
     0%, 100% { box-shadow: 0 0 8px rgba(251,191,36,0.5); transform: scale(1) translateZ(0); }
     50% { box-shadow: 0 0 22px rgba(251,191,36,0.9), 0 0 38px rgba(251,100,36,0.5); transform: scale(1.1) translateZ(0); }
@@ -178,11 +306,17 @@ const styles = `
     border-radius: 4px;
     transition: box-shadow 0.15s ease;
   }
-  /* Polished scrollbar */
+  /* Polished scrollbar — main data area */
   .custom-scrollbar::-webkit-scrollbar { width: 6px; }
   .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); border-radius: 6px; }
   .custom-scrollbar::-webkit-scrollbar-thumb { background: linear-gradient(180deg,#f97316,#ea580c); border-radius: 6px; box-shadow: 0 0 6px rgba(249,115,22,0.5); }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg,#fb923c,#f97316); box-shadow: 0 0 12px rgba(249,115,22,0.8); }
+  /* Side-panel slim scrollbar — theme-accent tinted, minimal footprint */
+  .panel-scroll::-webkit-scrollbar { width: 3px; }
+  .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+  .panel-scroll::-webkit-scrollbar-thumb { background: var(--theme-accent, #475569); opacity: 0.5; border-radius: 99px; }
+  .panel-scroll::-webkit-scrollbar-thumb:hover { background: var(--theme-accent, #60a5fa); opacity: 0.9; }
+  .panel-scroll { scrollbar-width: thin; scrollbar-color: var(--theme-accent, #475569) transparent; }
   /* GPU spring for locked/finalized rows */
   @keyframes row-lock-spring {
     0%   { transform: scaleX(1)   translateZ(0); }
@@ -242,27 +376,57 @@ const styles = `
     opacity: 0.82;
   }
   .frozen-row input { cursor: not-allowed !important; color: rgba(161,161,170,0.55) !important; }
+
+  /* ── Premium Footer ──────────────────────────────────────────────────── */
+  .footer-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; height: 100%; border: none; background: transparent;
+    cursor: pointer; transition: background 0.15s, box-shadow 0.15s, transform 0.12s;
+    position: relative; text-decoration: none; user-select: none;
+    border-right: 1px solid rgba(255,255,255,0.04);
+    padding: 0 4px;
+  }
+  .footer-btn:last-child { border-right: none; }
+  .footer-btn:hover { background: rgba(255,255,255,0.04); transform: translateY(-1px); }
+  .footer-btn:active { transform: translateY(0px) scale(0.97); }
+  .footer-btn .fb-icon { font-size: 17px; line-height: 1; }
+  .footer-btn .fb-label {
+    font-size: 8.5px; font-weight: 800; letter-spacing: 0.07em;
+    text-transform: uppercase; line-height: 1; white-space: nowrap;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  /* Active state inset glow bar at bottom */
+  .footer-btn.fb-active::after {
+    content: ''; position: absolute; bottom: 0; left: 15%; right: 15%;
+    height: 2px; border-radius: 2px 2px 0 0;
+  }
   /* ─────────────────────────────────────────────────────────────────────── */
 `;
 
-// --- THEME DEFINITIONS ---
-const THEMES = [
-  { id: 0, name: 'Cyberverse', appBg: 'bg-gradient-to-br from-slate-900 via-blue-900 to-black', panelBg: 'bg-slate-900/90', border: 'border-cyan-500/50', textMain: 'text-white', textAccent: 'text-cyan-400', textHighlight: 'text-emerald-400', button: 'bg-cyan-600 hover:bg-cyan-500', glow: 'shadow-[0_0_20px_rgba(34,211,238,0.3)]' },
-  { id: 1, name: 'Monochrome Master', appBg: 'bg-black', panelBg: 'bg-neutral-900', border: 'border-white/40', textMain: 'text-white', textAccent: 'text-gray-300', textHighlight: 'text-white font-black underline decoration-2', button: 'bg-white text-black hover:bg-gray-200', glow: 'shadow-[0_0_0_1px_rgba(255,255,255,0.5)]' },
-  { id: 2, name: 'Golden Empire', appBg: 'bg-gradient-to-br from-yellow-950 via-black to-yellow-900', panelBg: 'bg-black/90', border: 'border-yellow-500/60', textMain: 'text-yellow-50', textAccent: 'text-yellow-400', textHighlight: 'text-amber-300', button: 'bg-yellow-600 hover:bg-yellow-500 text-black', glow: 'shadow-[0_0_25px_rgba(234,179,8,0.4)]' },
-  { id: 3, name: 'Retro Wave', appBg: 'bg-gradient-to-br from-purple-900 via-black to-pink-900', panelBg: 'bg-black/80', border: 'border-pink-500/60', textMain: 'text-white', textAccent: 'text-cyan-400', textHighlight: 'text-pink-400', button: 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500', glow: 'shadow-[0_0_25px_rgba(236,72,153,0.5)]' },
-  { id: 4, name: 'Crimson Warlord', appBg: 'bg-gradient-to-br from-red-950 via-black to-orange-950', panelBg: 'bg-black/80', border: 'border-red-600/60', textMain: 'text-red-50', textAccent: 'text-red-500', textHighlight: 'text-orange-400', button: 'bg-red-700 hover:bg-red-600', glow: 'shadow-[0_0_25px_rgba(239,68,68,0.4)]' },
-  { id: 5, name: 'Neon Jungle', appBg: 'bg-gradient-to-br from-green-950 via-black to-emerald-900', panelBg: 'bg-black/90', border: 'border-green-500/50', textMain: 'text-green-50', textAccent: 'text-green-400', textHighlight: 'text-lime-400', button: 'bg-green-700 hover:bg-green-600', glow: 'shadow-[0_0_20px_rgba(74,222,128,0.3)]' },
-  { id: 6, name: 'Royal Amethyst', appBg: 'bg-gradient-to-br from-indigo-950 via-purple-900 to-black', panelBg: 'bg-indigo-950/80', border: 'border-purple-400/50', textMain: 'text-purple-50', textAccent: 'text-fuchsia-400', textHighlight: 'text-yellow-400', button: 'bg-purple-600 hover:bg-purple-500', glow: 'shadow-[0_0_20px_rgba(192,38,211,0.4)]' },
-  { id: 7, name: 'Deep Ocean', appBg: 'bg-gradient-to-br from-blue-950 via-cyan-900 to-black', panelBg: 'bg-sky-950/80', border: 'border-sky-400/50', textMain: 'text-sky-50', textAccent: 'text-sky-400', textHighlight: 'text-white', button: 'bg-sky-600 hover:bg-sky-500', glow: 'shadow-[0_0_20px_rgba(56,189,248,0.4)]' },
-  { id: 8, name: 'Crystal Glass Edition', appBg: 'bg-gradient-to-br from-indigo-950 via-purple-950 to-black', panelBg: 'bg-indigo-950/80', border: 'border-white/30', textMain: 'text-white', textAccent: 'text-indigo-200', textHighlight: 'text-white font-black drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]', button: 'bg-white/20 hover:bg-white/30 text-white border border-white/30', glow: 'shadow-[0_0_20px_rgba(224,224,224,0.4)]' },
-  // ── 4 Elite AI-Digital Themes ───────────────────────────────────────────────
-  { id: 9,  name: '🔥 Amber Void',       accentRgb: '255,140,0',   appBg: 'bg-[#080808]',                                                              panelBg: 'bg-[#111]/95',          border: 'border-[#FF8C00]/55',   textMain: 'text-orange-50',   textAccent: 'text-[#FF8C00]',   textHighlight: 'text-amber-400 font-black',           button: 'bg-[#FF8C00] hover:bg-orange-400 text-black font-black',                                           glow: 'shadow-[0_0_22px_rgba(255,140,0,0.55)]'         },
-  { id: 10, name: '🧪 Toxic Cyber',      accentRgb: '57,255,20',   appBg: 'bg-gradient-to-br from-slate-950 via-[#050f05] to-slate-950',               panelBg: 'bg-slate-950/95',       border: 'border-[#39FF14]/35',   textMain: 'text-slate-200',   textAccent: 'text-[#39FF14]',   textHighlight: 'text-[#39FF14] font-black font-mono', button: 'bg-[#39FF14]/15 hover:bg-[#39FF14]/30 text-[#39FF14] border border-[#39FF14]/50 font-mono',        glow: 'shadow-[0_0_20px_rgba(57,255,20,0.4)]'          },
-  { id: 11, name: '🩸 Blood Protocol',   accentRgb: '200,0,0',     appBg: 'bg-[#000000]',                                                              panelBg: 'bg-[#0a0000]/90',       border: 'border-red-700/55',     textMain: 'text-red-50',      textAccent: 'text-red-500',     textHighlight: 'text-red-300 font-bold',              button: 'bg-red-950 hover:bg-red-900 text-red-200 border border-red-700/60',                                glow: 'shadow-[0_0_22px_rgba(200,0,0,0.5)]'            },
-  { id: 12, name: '🌌 Obsidian Stealth', accentRgb: '203,213,225', appBg: 'bg-[#000000]',                                                              panelBg: 'bg-white/[0.03]',       border: 'border-white/[0.08]',   textMain: 'text-slate-300',   textAccent: 'text-slate-400',   textHighlight: 'text-white font-bold',                button: 'bg-white/[0.07] hover:bg-white/[0.14] text-slate-200 border border-white/[0.1]',                   glow: 'shadow-[0_0_14px_rgba(203,213,225,0.14)]'       },
-  // ────────────────────────────────────────────────────────────────────────────
-];
+// THEMES — 20 premium themes, imported from ./lib/themes
+// Tailwind safelist anchor — scanner must see these class strings in a .tsx file:
+// bg-gradient-to-br from-slate-900 via-blue-900 to-black bg-black bg-neutral-900
+// from-yellow-950 via-black to-yellow-900 from-purple-900 to-pink-900
+// from-red-950 to-orange-950 from-green-950 to-emerald-900
+// from-indigo-950 via-purple-900 from-blue-950 via-cyan-900 via-purple-950
+// bg-slate-900/90 bg-black/90 bg-black/80 bg-sky-950/80 bg-indigo-950/80
+// border-cyan-500/50 border-white/40 border-yellow-500/60 border-pink-500/60
+// border-red-600/60 border-green-500/50 border-purple-400/50 border-sky-400/50
+// border-white/30 border-violet-500/50 border-red-600/60 border-emerald-400/40
+// border-orange-500/50 border-pink-500/55 border-blue-700/50
+// text-white text-yellow-50 text-red-50 text-green-50 text-purple-50 text-sky-50
+// text-cyan-400 text-gray-300 text-yellow-400 text-cyan-400 text-red-500
+// text-green-400 text-fuchsia-400 text-sky-400 text-indigo-200
+// text-emerald-400 text-violet-100 text-violet-400 text-slate-200 text-slate-300
+// text-orange-50 text-amber-400 text-emerald-400 text-pink-400 text-slate-100
+// bg-cyan-600 hover:bg-cyan-500 bg-white bg-yellow-600 hover:bg-yellow-500
+// bg-gradient-to-r from-purple-600 to-pink-600 bg-red-700 bg-green-700
+// bg-purple-600 bg-sky-600 bg-white/20 hover:bg-white/30
+// shadow-[0_0_20px_rgba(34,211,238,0.3)] shadow-[0_0_25px_rgba(234,179,8,0.4)]
+// shadow-[0_0_20px_rgba(74,222,128,0.3)] shadow-[0_0_20px_rgba(192,38,211,0.4)]
+// shadow-[0_0_28px_rgba(139,92,246,0.5)] shadow-[0_0_28px_rgba(212,175,55,0.45)]
+// from-slate-950 to-slate-950 bg-emerald-950/80 bg-[#0d0020]/95 bg-[#111111]/95
+// text-violet-100 text-[#f5e6c0] text-emerald-50 text-orange-50 text-pink-50
 
 type ViewState = 'users' | 'workers' | 'expenses' | 'financials' | 'analytics';
 type ModalType = 'generator' | 'tea' | null;
@@ -274,8 +438,81 @@ type AiContextType = { status: 'IDLE' | 'WAITING_FOR_TYPE' | 'WAITING_FOR_DATE' 
 export default function ClickDashboard() {
   const [currentView, setCurrentView] = useState<ViewState>('users');
   const [activeModal, setActiveModal] = useState<ModalType>(null);
-  const [themeIndex, setThemeIndex] = useState(0); // Cyberverse — locked dark default
-  const t = THEMES[themeIndex];
+  // Lazy-init from localStorage so the correct theme/scale is used on the very
+  // first render — before any auto-save effect can fire and overwrite the value.
+  // Also injects CSS variables immediately (synchronous) so globals.css rules
+  // that use var(--theme-accent) are correct on the very first paint.
+  const [themeIndex, setThemeIndex] = useState<number>(() => {
+    if (typeof window === 'undefined') return 0;
+    try {
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
+      const parsed = raw ? JSON.parse(raw) : {};
+      const idx = typeof parsed.themeIndex === 'number' ? parsed.themeIndex : 0;
+      // Synchronous CSS variable injection — fires before first paint
+      const theme = THEMES[idx] ?? THEMES[0];
+      const root = document.documentElement;
+      root.style.setProperty('--theme-accent', theme.previewAccent);
+      root.style.setProperty('--theme-bg', theme.previewBg);
+      if (theme.accentRgb) root.style.setProperty('--theme-accent-rgb', theme.accentRgb);
+      // Row system vars — derived from theme colors, no extra data in Theme type needed
+      const rgb = theme.accentRgb ?? '34,211,238';
+      const hex = theme.previewBg.replace('#', '');
+      const pr = parseInt(hex.slice(0, 2), 16), pg = parseInt(hex.slice(2, 4), 16), pb = parseInt(hex.slice(4, 6), 16);
+      root.style.setProperty('--row-bg', `rgba(${pr},${pg},${pb},0.82)`);
+      root.style.setProperty('--row-bg-alt', `rgba(${rgb},0.05)`);
+      root.style.setProperty('--row-bg-active', `rgba(${rgb},0.16)`);
+      root.style.setProperty('--row-bg-selected', `rgba(${rgb},0.11)`);
+      root.style.setProperty('--row-border', `rgba(${rgb},0.13)`);
+      root.style.setProperty('--row-glow', `0 0 10px rgba(${rgb},0.22)`);
+      return idx;
+    } catch { return 0; }
+  });
+  const t = THEMES[themeIndex] ?? THEMES[0];
+
+  // ── Theme CSS variable injection ─────────────────────────────────────────
+  // Injects --theme-accent / --theme-bg / --theme-accent-rgb onto <html> whenever
+  // the theme changes so any CSS rule can consume them without re-render.
+  useEffect(() => {
+    const theme = THEMES[themeIndex] ?? THEMES[0];
+    const root = document.documentElement;
+    root.style.setProperty('--theme-accent', theme.previewAccent);
+    root.style.setProperty('--theme-bg', theme.previewBg);
+    if (theme.accentRgb) root.style.setProperty('--theme-accent-rgb', theme.accentRgb);
+    // Row system vars — re-injected on every theme change
+    const rgb = theme.accentRgb ?? '34,211,238';
+    const hex = theme.previewBg.replace('#', '');
+    const pr = parseInt(hex.slice(0, 2), 16), pg = parseInt(hex.slice(2, 4), 16), pb = parseInt(hex.slice(4, 6), 16);
+    root.style.setProperty('--row-bg', `rgba(${pr},${pg},${pb},0.82)`);
+    root.style.setProperty('--row-bg-alt', `rgba(${rgb},0.05)`);
+    root.style.setProperty('--row-bg-active', `rgba(${rgb},0.16)`);
+    root.style.setProperty('--row-bg-selected', `rgba(${rgb},0.11)`);
+    root.style.setProperty('--row-border', `rgba(${rgb},0.13)`);
+    root.style.setProperty('--row-glow', `0 0 10px rgba(${rgb},0.22)`);
+  }, [themeIndex]);
+
+  // ── Cross-page theme broadcast listener ─────────────────────────────────
+  // The themes page dispatches 'spider_theme_change' via window.dispatchEvent.
+  // Because Next.js can serve this page from the router cache without remounting,
+  // the lazy-init above won't re-run. This listener catches the live event and
+  // updates themeIndex immediately — no manual refresh needed.
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const idx = (e as CustomEvent<{ index: number }>).detail?.index;
+      if (typeof idx === 'number' && idx !== themeIndex) setThemeIndex(idx);
+    };
+    window.addEventListener('spider_theme_change', handler);
+    return () => window.removeEventListener('spider_theme_change', handler);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // intentionally empty — handler captures setThemeIndex which is stable
+
+  const [uiScale, setUiScale] = useState<number>(() => {
+    if (typeof window === 'undefined') return 1.0;
+    try {
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return typeof parsed.uiScale === 'number' ? parsed.uiScale : 1.0;
+    } catch { return 1.0; }
+  });
   const [adminPin, setAdminPin] = useState("7860");
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authAction, setAuthAction] = useState<AuthAction>({ type: 'ACCESS_HQ' });
@@ -338,7 +575,18 @@ export default function ClickDashboard() {
 
   // Tracks which cabin input is showing the over-limit red flash (clears after 800ms)
   const [cabinOverLimitId, setCabinOverLimitId] = useState<number | null>(null);
+  const [cabinFontSize, setCabinFontSize] = useState<number>(() => {
+    if (typeof window === 'undefined') return 10;
+    try {
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return typeof parsed.cabinFontSize === 'number' ? parsed.cabinFontSize : 10;
+    } catch { return 10; }
+  });
   const cabinOverLimitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Tracks which cabin input is showing the duplicate red flash (clears after 1200ms)
+  const [cabinDuplicateId, setCabinDuplicateId] = useState<number | null>(null);
+  const cabinDuplicateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
@@ -477,12 +725,24 @@ export default function ClickDashboard() {
   const [showReportsPanel, setShowReportsPanel] = useState(false);
   const [showCafePanel, setShowCafePanel] = useState(false);
   const [hisabDotActive, setHisabDotActive] = useState(false);
-  const [cafeItems, setCafeItems] = useState<{ id: number; name: string; price: number }[]>([]);
+  const [cafeItems, setCafeItems] = useState<{ id: number; name: string; price: number }[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return Array.isArray(parsed.cafeItems) ? parsed.cafeItems : [];
+    } catch { return []; }
+  });
   const [itemName, setItemName] = useState("");
   const [itemPrice, setItemPrice] = useState("");
+  const [inventoryToast, setInventoryToast] = useState<'saved' | 'reset' | null>(null);
 
   // --- AUTO-SAVE & LOAD SYSTEM (DATABASE SIMULATION) ---
   useEffect(() => {
+    // Purge any stale light-mode keys that could cause a white-screen
+    const staleKeys = ['theme', 'colorMode', 'chakra-ui-color-mode', 'color-mode'];
+    staleKeys.forEach(k => { if (localStorage.getItem(k)) localStorage.removeItem(k); });
+
     // Load non-masterData fields on startup (masterData is handled by GlobalDataContext)
     const savedData = localStorage.getItem('CLICK_CAFE_DB_V2');
     if (savedData) {
@@ -491,7 +751,7 @@ export default function ClickDashboard() {
             if(parsed.archivedData) setArchivedData(parsed.archivedData);
             if(parsed.blockList) setBlockList(parsed.blockList);
             if(parsed.adminPin) setAdminPin(parsed.adminPin);
-            if(parsed.themeIndex !== undefined) setThemeIndex(parsed.themeIndex);
+            // themeIndex + uiScale are lazy-initialized above; no setX call needed here
             if(parsed.generatorLogs) setGeneratorLogs(parsed.generatorLogs);
             if(parsed.teaLogs) setTeaLogs(parsed.teaLogs);
         } catch (e) {
@@ -525,7 +785,7 @@ export default function ClickDashboard() {
     saveDebounceRef.current = setTimeout(() => {
       const dataToSave = {
         masterData: sanitizeMasterData(masterData),
-        blockList, adminPin, themeIndex, generatorLogs, teaLogs,
+        blockList, adminPin, themeIndex, uiScale, cabinFontSize, generatorLogs, teaLogs, cafeItems,
       };
       // Task 4: push write to browser idle time — zero main-thread blocking
       const doWrite = () => localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(dataToSave));
@@ -538,7 +798,7 @@ export default function ClickDashboard() {
     return () => {
       if (saveDebounceRef.current) clearTimeout(saveDebounceRef.current);
     };
-  }, [masterData, blockList, adminPin, themeIndex, generatorLogs, teaLogs, sanitizeMasterData]);
+  }, [masterData, blockList, adminPin, themeIndex, uiScale, cabinFontSize, generatorLogs, teaLogs, cafeItems, sanitizeMasterData]);
 
   // ── Task 2: saveSingleRow — debounced per-row async save ────────────────────
   // Only the modified row's data is written; the rest of localStorage is untouched.
@@ -1141,8 +1401,10 @@ export default function ClickDashboard() {
       updateTodayNames(value);
     }
     const user = currentData.users.find((u:any) => u.id === id);
-    // Entry lock: once name + amount are both filled, all fields are frozen
-    if (user && user.isLocked) return;
+    // Entry lock: once name + amount are both filled, most fields are frozen.
+    // cabinNumber is explicitly exempt — the operator must be able to reassign
+    // a physical cabin at any time without unlocking the entire row.
+    if (user && user.isLocked && field !== 'cabinNumber') return;
 
     const newUsers = currentData.users.map((u: any) => {
       if (u.id === id) {
@@ -1273,9 +1535,11 @@ export default function ClickDashboard() {
         name: itemName.trim(),
         price: parseFloat(itemPrice) || 0
       };
-      setCafeItems([...cafeItems, newItem]);
+      setCafeItems(prev => [...prev, newItem]);
       setItemName("");
       setItemPrice("");
+      setInventoryToast('saved');
+      setTimeout(() => setInventoryToast(null), 1500);
     }
   };
 
@@ -1617,13 +1881,6 @@ export default function ClickDashboard() {
   const renderCabinsLeftCounter = () => {
     const occupied = occupiedRowCount;
     const available = TOTAL_ROW_CAPACITY - occupied;
-    const arcCount = currentData.users.filter((u: any) => u.isArchived).length;
-    const sec1Active = currentData.users
-      .slice(arcCount, arcCount + 150)
-      .filter((u: any) => u.name && u.name.trim()).length;
-    const sec2Active = currentData.users
-      .slice(arcCount + 150, arcCount + 300)
-      .filter((u: any) => u.name && u.name.trim()).length;
     const freeCount = availableCabins1to30.length;
     const usedCount = 30 - freeCount;
 
@@ -1634,7 +1891,7 @@ export default function ClickDashboard() {
           <div style={{
             position: 'sticky', top: 0, zIndex: 100,
             background: '#000000',
-            borderBottom: '1px solid #222222',
+            borderBottom: '1px solid rgba(var(--theme-accent-rgb, 34,211,238), 0.22)',
             padding: '3px 8px',
             display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 3,
             minHeight: 0,
@@ -1645,23 +1902,66 @@ export default function ClickDashboard() {
                 fontWeight: 900, letterSpacing: '0.2em', padding: '2px 0',
               }}>FULL</span>
             ) : (
-              availableCabins1to30.map((n) => (
-                <div key={n} style={{
-                  minWidth: 22, height: 18,
-                  padding: '0 3px',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: '#111111',
-                  border: '1px solid #3a3a3a',
-                  borderRadius: 2,
-                  fontSize: 10, fontWeight: 900,
-                  fontFamily: 'monospace',
-                  color: '#ffffff',
-                  lineHeight: 1,
-                }}>
-                  {n}
-                </div>
-              ))
+              availableCabins1to30.map((n) => {
+                // Box size scales with font: padding = 0.5em each side, min-width = 2.2em
+                const boxSize = Math.round(cabinFontSize * 2.2);
+                return (
+                  <div key={n} style={{
+                    minWidth: boxSize, height: boxSize,
+                    padding: '0 3px',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    background: '#111111',
+                    border: '1px solid #3a3a3a',
+                    borderRadius: Math.max(2, Math.round(cabinFontSize * 0.2)),
+                    fontSize: cabinFontSize, fontWeight: 900,
+                    fontFamily: 'monospace',
+                    color: '#ffffff',
+                    lineHeight: 1,
+                  }}>
+                    {n}
+                  </div>
+                );
+              })
             )}
+            {/* Font-size controls — right-aligned */}
+            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <button
+                onClick={() => setCabinFontSize(s => Math.max(8, s - 2))}
+                disabled={cabinFontSize <= 8}
+                style={{
+                  width: 22, height: 22,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: cabinFontSize <= 8 ? '#1a1a1a' : '#1a1a2e',
+                  border: `1px solid ${cabinFontSize <= 8 ? '#333' : '#2563eb'}`,
+                  borderRadius: 4,
+                  color: cabinFontSize <= 8 ? '#444' : '#60a5fa',
+                  fontSize: 11, fontWeight: 900,
+                  fontFamily: 'monospace',
+                  cursor: cabinFontSize <= 8 ? 'not-allowed' : 'pointer',
+                  lineHeight: 1,
+                  userSelect: 'none',
+                }}
+                title="Decrease cabin font size"
+              >a-</button>
+              <button
+                onClick={() => setCabinFontSize(s => Math.min(32, s + 2))}
+                disabled={cabinFontSize >= 32}
+                style={{
+                  width: 22, height: 22,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: cabinFontSize >= 32 ? '#1a1a1a' : '#1a1a2e',
+                  border: `1px solid ${cabinFontSize >= 32 ? '#333' : '#2563eb'}`,
+                  borderRadius: 4,
+                  color: cabinFontSize >= 32 ? '#444' : '#60a5fa',
+                  fontSize: 11, fontWeight: 900,
+                  fontFamily: 'monospace',
+                  cursor: cabinFontSize >= 32 ? 'not-allowed' : 'pointer',
+                  lineHeight: 1,
+                  userSelect: 'none',
+                }}
+                title="Increase cabin font size"
+              >A+</button>
+            </div>
           </div>
         )}
 
@@ -1770,15 +2070,13 @@ export default function ClickDashboard() {
     // Sticky section headers are ~44px; each row is h-10 (40px).
     // BUFFER of 6 rows above/below prevents blank flash during fast scroll.
     const ROW_H      = 40;
-    const HEADER_H   = 44;
+    const HEADER_H   = 26;
     const BUFFER     = 6;
     const firstVis = Math.max(0, Math.floor((scrollTop - HEADER_H) / ROW_H) - BUFFER);
     const lastVis  = Math.min(rowCount, Math.ceil((scrollTop - HEADER_H + viewportH) / ROW_H) + BUFFER);
     const visStart = firstVis;
     const visEnd   = lastVis;
     const isSection1 = noteField === 'a';
-    const sectionLabel = isSection1 ? `S1  ·  1 – 150` : `S2  ·  151 – 300`;
-    const sectionActive = sortedRows.filter((u: any) => u.name && u.name.trim()).length;
     // ─────────────────────────────────────────────────────────────────────────
     return (
     <div className="max-w-full overflow-x-hidden relative z-[10]" style={{ background: '#020617' }}>
@@ -1786,23 +2084,9 @@ export default function ClickDashboard() {
       <div
         style={{ position: 'sticky', top: 0, zIndex: 20, background: '#0a0f1a' }}
       >
-        {/* Section identity strip — row range + active count */}
-        <div style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '2px 6px 1px',
-          borderBottom: '1px solid rgba(251,191,36,0.06)',
-          background: '#060c18',
-        }}>
-          <span style={{ fontFamily: 'monospace', fontWeight: 900, fontSize: 9, color: 'rgba(251,191,36,0.7)', letterSpacing: '0.15em' }}>
-            {sectionLabel}
-          </span>
-          <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 8, color: 'rgba(148,163,184,0.5)', letterSpacing: '0.1em' }}>
-            {sectionActive} active · {rowCount} slots
-          </span>
-        </div>
         <div
           className={`${GRID} font-black text-[9px] uppercase py-1.5`}
-          style={{ borderBottom: '1px solid rgba(251,191,36,0.12)', letterSpacing: '0.12em' }}
+          style={{ borderBottom: '1px solid rgba(var(--theme-accent-rgb, 251,191,36), 0.18)', letterSpacing: '0.12em' }}
         >
           <div className="text-center" style={{ color: '#fbbf24', fontFamily: 'monospace' }}>S.No</div>
           <div className="text-center" style={{ color: '#fbbf24', fontFamily: 'monospace' }}>Cabin</div>
@@ -1861,7 +2145,7 @@ export default function ClickDashboard() {
         const isArchived = user.isArchived || false;
         const isConflict = !isLocked && currentData.users.some((u: any) => u.id !== user.id && u.name && u.name.toLowerCase().trim() === user.name.toLowerCase().trim());
         const cabinNum = Number(user.cabinNumber);
-        const isCabinInvalid = cabinOverLimitId === user.id; // flashes red when user tries to enter > 30
+        const isCabinInvalid = cabinOverLimitId === user.id || cabinDuplicateId === user.id; // flashes red when over 30 or duplicate
 
         // Determine if this is an active/live session - NEW LOGIC: Name is not empty AND Time Out is empty
         const isActiveSession = user.name && user.name.trim() !== '' && (!user.timeOut || user.timeOut.trim() === '');
@@ -1972,12 +2256,24 @@ export default function ClickDashboard() {
                 >🔓</button>
               )}
             </div>
+            {/* Cabin number cell — editable for all non-expired rows */}
+            <div className="relative group/c" style={{ minWidth: 0 }}>
+              {/* Pencil hint — visible on hover when not expired */}
+              {!isLockedByTimeout && (
+                <span
+                  className="absolute -top-1 right-0 opacity-0 group-hover/c:opacity-80 transition-opacity pointer-events-none select-none"
+                  style={{ fontSize: 9, color: '#60a5fa', lineHeight: 1, textShadow: '0 0 6px rgba(96,165,250,0.7)' }}
+                  title="Click to edit cabin number"
+                >✏</span>
+              )}
             <input
               id={`cabinNumber-${user.id}`}
               disabled={isLockedByTimeout}
               readOnly={false}
               tabIndex={0}
-              className={`bg-transparent text-center text-sm font-bold focus:outline-none placeholder-slate-700/50 disabled:cursor-not-allowed border-b ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : isEntryLocked ? 'border-yellow-500/40 text-slate-200' : isCabinInvalid ? 'border-red-500 text-red-400 animate-pulse' : 'border-white/5 focus:border-white/20'}`}
+              title={isLockedByTimeout ? 'Session expired — cabin locked' : 'Click to change cabin number'}
+              className={`bg-transparent text-center text-sm font-bold focus:outline-none placeholder-slate-700/50 w-full border-b ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : isCabinInvalid ? 'border-red-500 text-red-400 animate-pulse' : isEntryLocked ? 'border-white/20 text-slate-200 hover:border-white/35 focus:border-white/50' : 'border-white/5 hover:border-white/25 focus:border-white/30'}`}
+              style={{ cursor: isLockedByTimeout ? 'not-allowed' : 'text' }}
               placeholder="#"
               value={user.cabinNumber}
               autoComplete="one-time-code"
@@ -1997,11 +2293,29 @@ export default function ClickDashboard() {
                   cabinOverLimitTimerRef.current = setTimeout(() => setCabinOverLimitId(null), 800);
                   return;
                 }
+                // Block if another live row already holds this cabin number
+                const isDuplicate = currentData.users.some((u: any) => {
+                  if (u.id === user.id) return false;
+                  // Numeric comparison so "05" and 5 are treated as the same cabin
+                  if (Number(u.cabinNumber ?? 0) !== num) return false;
+                  if (u.timeOut && u.timeOut.trim() !== '') {
+                    const overdue = getOverdueMinutes(u.timeIn, u.timeOut, u.timeInPeriod || getSystemPeriod(), u.timeOutPeriod || getSystemPeriod());
+                    if (overdue >= 0) return false; // expired — cabin is free
+                  }
+                  return true;
+                });
+                if (isDuplicate) {
+                  if (cabinDuplicateTimerRef.current) clearTimeout(cabinDuplicateTimerRef.current);
+                  setCabinDuplicateId(user.id);
+                  cabinDuplicateTimerRef.current = setTimeout(() => setCabinDuplicateId(null), 1200);
+                  return;
+                }
                 updateUser(user.id, 'cabinNumber', raw);
               }}
               onBlur={() => {}}
               onKeyDown={(e) => handleUniversalKeyDown(e, user.id, 'cabinNumber', currentData.users, 'users')}
             />
+            </div>{/* end group/c cabin wrapper */}
             <div className="relative name-input-wrapper min-w-0">
               <input
                 disabled={isLockedByTimeout || isEntryLocked}
@@ -2437,17 +2751,24 @@ export default function ClickDashboard() {
       </div>
     )}
 
+    {/* ── Zoom viewport wrapper — transparent so inner div's t.appBg gradient is visible ── */}
+    <div style={{ width: '100vw', height: '100vh', overflow: 'hidden', position: 'relative' }}>
     <div
-      className={`h-screen flex flex-col font-sans overflow-hidden relative ${showRotationOverlay ? 'hidden' : ''}`}
+      className={`flex flex-col font-sans overflow-hidden relative ${t.appBg} ${showRotationOverlay ? 'hidden' : ''}`}
       style={{
-        /* Hardcoded hex — immune to Tailwind v4 CSS-variable failures */
-        background: '#000000',
         color: '#ffffff',
-        minHeight: '100vh', touchAction: 'pan-y',
+        touchAction: 'pan-y',
+        minHeight: '100vh',
         '--accent-rgb': (t as any).accentRgb ?? '34,211,238',
         WebkitFontSmoothing: 'antialiased',
         MozOsxFontSmoothing: 'grayscale',
         textRendering: 'optimizeLegibility',
+        /* ── UI Scale ── width/height compensate so scaled content always fills the viewport */
+        width: `${parseFloat((100 / uiScale).toFixed(4))}vw`,
+        height: `${parseFloat((100 / uiScale).toFixed(4))}vh`,
+        transform: `scale(${uiScale})`,
+        transformOrigin: 'top left',
+        transition: 'transform 0.2s ease-in-out, width 0.2s ease-in-out, height 0.2s ease-in-out',
       } as React.CSSProperties}
       onClick={(e) => {
         // Close both panels when clicking on main content area (but not on child elements)
@@ -2462,9 +2783,44 @@ export default function ClickDashboard() {
         {renderDetailsModal()} {renderAuthModal()} {renderChangePassModal()} {renderPoliceModal()}
 
         <header className={`flex justify-between items-center px-4 py-2 border-b ${t.border} shadow-2xl shrink-0 z-50 relative h-[70px]`} style={{ background: '#0a0f1a', backdropFilter: 'blur(12px)' }}>
-          <div className="shrink-0 z-20">{renderMonthNavigator()}</div>
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 overflow-hidden"><div className="animate-bounce-text flex items-center"><h1 className="text-3xl md:text-5xl font-black tracking-tightest italic text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-orange-500 to-yellow-400 drop-shadow-[0_0_12px_rgba(255,140,0,0.6)] transform skew-x-[-10deg] px-4 opacity-70">⚡ WELCOME SPIDER STATION ⚡</h1></div></div>
+          <div className="flex items-center gap-2 shrink-0 z-20">
+            {renderMonthNavigator()}
+            {/* Panel toggle buttons — compact, header-integrated */}
+            <button
+              onClick={() => { setShowCafePanel(v => !v); setShowReportsPanel(false); }}
+              title="Toggle Cafe Inventory panel"
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest border transition-all duration-150 ${showCafePanel ? `${t.button} border-transparent text-white shadow-[0_0_10px_var(--theme-accent,#22d3ee)44]` : `border-white/10 text-slate-400 hover:text-white hover:border-white/25`}`}
+              style={{ letterSpacing: '0.1em' }}
+            >
+              🛒 CAFE
+            </button>
+            <button
+              onClick={() => { setShowReportsPanel(v => !v); setShowCafePanel(false); }}
+              title="Toggle Reports panel"
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest border transition-all duration-150 ${showReportsPanel ? `${t.button} border-transparent text-white shadow-[0_0_10px_var(--theme-accent,#22d3ee)44]` : `border-white/10 text-slate-400 hover:text-white hover:border-white/25`}`}
+              style={{ letterSpacing: '0.1em' }}
+            >
+              📊 REPORT
+            </button>
+          </div>
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+            <div className="animate-sway flex items-center">
+              <h1
+                className="text-3xl md:text-5xl font-black tracking-tightest italic text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-orange-500 to-yellow-400 transform skew-x-[-10deg] px-4 opacity-80 select-none"
+                style={{ textShadow: '0 0 18px rgba(255,140,0,0.55), 0 0 38px rgba(255,140,0,0.25)', filter: 'drop-shadow(0 0 10px rgba(255,140,0,0.5))' }}
+              >⚡ WELCOME SPIDER STATION ⚡</h1>
+            </div>
+          </div>
           <div className="flex items-center gap-6 z-20 pl-6 pr-2 rounded-l-2xl border-l border-slate-700/50 py-1 shadow-xl" style={{ background: '#111827' }}>
+             {/* AI Munshi logo button — opens Smart Munshi search panel */}
+             <button
+               onClick={() => setShowMunshi(v => !v)}
+               title="AI Munshi — Smart Search"
+               className={`flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95${showMunshi ? ' am-active' : ''}${munshiSearching ? ' am-searching' : ''}`}
+               style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer' }}
+             >
+               <AiMunshiLogo size={42} active={showMunshi} searching={munshiSearching} />
+             </button>
              <BrightnessControl />
              {/* Theme toggle removed — dark mode locked for production */}
              <div className="flex items-center gap-3">
@@ -2631,100 +2987,8 @@ export default function ClickDashboard() {
           {currentView === 'analytics' && renderAnalytics()}
         </main>
 
-        <nav className="shrink-0 border-t border-slate-700/50 p-2 flex flex-wrap justify-around items-center gap-2 w-full shadow-[0_-5px_20px_rgba(0,0,0,0.8)] z-50" style={{ background: '#0a0f1a' }}>
-
-          {/* ── GROUPED: Users + HISAB ── */}
-          <div className="flex flex-row items-center gap-1 px-1 py-1 rounded-2xl bg-white/[0.04] border border-white/[0.07]">
-            {/* USERS */}
-            <button
-              onClick={() => setCurrentView('users')}
-              className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-200
-                ${currentView === 'users'
-                  ? 'bg-cyan-500/20 text-cyan-300 shadow-[0_0_14px_rgba(34,211,238,0.55)] border border-cyan-500/40 -translate-y-0.5'
-                  : 'text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 hover:shadow-[0_0_15px_rgba(34,211,238,0.8)] hover:-translate-y-0.5 border border-transparent'
-                }`}
-            >
-              👥 Users
-            </button>
-
-            {/* DIVIDER */}
-            <span className="w-px h-6 bg-white/10 shrink-0" />
-
-            {/* HISAB */}
-            <Link
-              href="/hisab"
-              prefetch={true}
-              className={`relative flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-200
-                text-yellow-400/80 hover:text-yellow-300 hover:bg-yellow-500/10 hover:shadow-[0_0_15px_rgba(251,191,36,0.8)] hover:-translate-y-0.5 border border-transparent hover:border-yellow-500/30`}
-              title="Monthly Accounts"
-            >
-              🧾 Hisab
-              {hisabDotActive && (
-                <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                </span>
-              )}
-            </Link>
-
-            {/* DIVIDER */}
-            <span className="w-px h-6 bg-white/10 shrink-0" />
-
-            {/* UDHAR — Neon Purple */}
-            <Link
-              href="/udhar"
-              prefetch={true}
-              className="relative flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-200
-                text-purple-400/80 hover:text-purple-300 hover:bg-[#A020F0]/10 hover:shadow-[0_0_16px_rgba(160,32,240,0.75)] hover:-translate-y-0.5 border border-transparent hover:border-[#A020F0]/40"
-              title="Udhar Ledger — Credit Tracking"
-            >
-              📒 Udhar
-            </Link>
-
-            {/* DIVIDER */}
-            <span className="w-px h-6 bg-white/10 shrink-0" />
-
-            {/* BRAIN — Indigo Neural */}
-            <Link
-              href="/brain"
-              prefetch={true}
-              className="relative flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-200
-                text-indigo-400/90 hover:text-indigo-200 hover:bg-indigo-500/10 shadow-[0_0_15px_rgba(249,115,22,0.5)] hover:shadow-[0_0_22px_rgba(249,115,22,0.8)] hover:-translate-y-0.5 border border-orange-500/30 hover:border-orange-400/60"
-              title="Brain — 10-Year Record Finder"
-            >
-              <span className="relative">
-                🧠
-                <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-indigo-400 animate-ping opacity-80" />
-              </span>
-              Brain
-            </Link>
-          </div>
-
-          {/* ── OTHER NAV ITEMS ── */}
-          <button onClick={() => setCurrentView('workers')} className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 ${currentView === 'workers' ? `${t.button} text-white shadow-lg -translate-y-0.5` : 'bg-transparent text-slate-400 hover:text-white'}`}>👷 Workers</button>
-          <button onClick={() => setCurrentView('expenses')} className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 ${currentView === 'expenses' ? `${t.button} text-white shadow-lg -translate-y-0.5` : 'bg-transparent text-slate-400 hover:text-white'}`}>📉 Expenses</button>
-          <button onClick={() => setCurrentView('analytics')} className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 ${currentView === 'analytics' ? `${t.button} text-white shadow-lg -translate-y-0.5` : 'bg-transparent text-slate-400 hover:text-white'}`}>📊 Graph</button>
-          <button onClick={() => { setAuthAction({ type: 'ACCESS_HQ' }); setShowAuthModal(true); }} className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 ${currentView === 'financials' ? 'bg-purple-600 text-white shadow-lg -translate-y-0.5' : 'bg-transparent text-slate-400 hover:text-white'}`}>🔒 Financials</button>
-
-          {/* BACKUP */}
-          <button
-            onClick={handleManualBackup}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-transparent text-slate-400 hover:text-white transition-all duration-200 animate-pulse-slow"
-            title="Create Manual Backup"
-          >
-            ☁️ Backup
-          </button>
-
-          {/* SETTINGS */}
-          <button
-            onClick={() => setShowSettingsModal(true)}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-transparent text-slate-400 hover:text-white transition-all duration-200"
-            title="Settings"
-          >
-            ⚙️ Settings
-          </button>
-
-        </nav>
+        {/* Footer spacer — reserves 58px at the bottom so the fixed nav doesn't cover scroll content */}
+        <div style={{ height: 58, flexShrink: 0 }} />
 
         {/* BACKUP NOTIFICATION */}
         {showBackupNotification && (
@@ -2878,199 +3142,336 @@ export default function ClickDashboard() {
           </div>
         )}
 
-        {/* ── DIGITAL JADUGAR — Single AI Munshi Icon (FIXED BOTTOM RIGHT) ── */}
-        <div className="fixed bottom-4 right-4 z-[60]">
-          <div className="relative w-16 h-16 group">
 
-            {/* Spinning gradient ring */}
-            <div
-              className="absolute inset-0 rounded-full animate-spin-ring pointer-events-none"
-              style={{ background: 'conic-gradient(from 0deg, transparent 0%, #00ffff 25%, #a855f7 50%, #3b82f6 75%, transparent 100%)' }}
-            />
-
-            {/* Inner mask — creates ring effect */}
-            <div className="absolute inset-[2px] rounded-full bg-black/80 pointer-events-none z-[1]" />
-
-            {/* Glass button */}
-            <button
-              onClick={() => setShowMunshi(!showMunshi)}
-              aria-label="AI Munshi — The Magic Search"
-              className={`absolute inset-[3px] rounded-full bg-white/10 backdrop-blur-md border border-white/15 flex items-center justify-center z-[2] transition-transform duration-200 group-hover:scale-105 ${munshiSearching ? 'animate-jadugar-glow' : 'animate-jadugar-glow'}`}
-            >
-              <Wand2
-                size={22}
-                className={`text-cyan-400 transition-all duration-200 group-hover:text-white ${munshiSearching ? 'animate-pulse' : ''}`}
-                style={{ filter: 'drop-shadow(0 0 6px rgba(0,255,255,0.9)) drop-shadow(0 0 12px rgba(139,0,255,0.6))' }}
-              />
-            </button>
-
-            {/* Tooltip */}
-            <div className="absolute bottom-full right-0 mb-3 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-[3]">
-              <div className="bg-black/90 border border-cyan-500/40 text-cyan-300 text-[9px] px-2.5 py-1.5 rounded-lg font-mono backdrop-blur-md shadow-xl tracking-wide">
-                ✨ AI Munshi — The Magic Search
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* LEFT SIDE PANEL - CAFE INVENTORY */}
-        <AnimatePresence>
-          {showCafePanel && (
-            <motion.div
-              initial={{ x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className={`fixed left-0 top-0 h-full w-80 z-[100] ${t.panelBg} border-r ${t.border} shadow-2xl flex flex-col`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className={`p-4 border-b ${t.border} flex justify-between items-center`}>
-                <h2 className={`text-xl font-bold ${t.textAccent}`}>Cafe Inventory</h2>
-                <button
-                  onClick={() => setShowCafePanel(false)}
-                  className={`w-8 h-8 rounded-full ${t.button} flex items-center justify-center`}
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="p-4 flex-1 overflow-y-auto">
-                <div className="mb-4">
-                  <input
-                    type="text"
-                    value={itemName}
-                    onChange={(e) => setItemName(e.target.value)}
-                    placeholder="Item Name (e.g. Tea, Biscuits)"
-                    className={`w-full p-2 mb-2 rounded ${t.panelBg} border ${t.border} text-white`}
-                  />
-                  <input
-                    type="number"
-                    value={itemPrice}
-                    onChange={(e) => setItemPrice(e.target.value)}
-                    placeholder="Price"
-                    className={`w-full p-2 mb-2 rounded ${t.panelBg} border ${t.border} text-white`}
-                  />
-                  <button
-                    onClick={addCafeItem}
-                    className={`w-full py-2 rounded ${t.button} text-white font-bold`}
-                  >
-                    Add Item
-                  </button>
-                </div>
-
-                <div className="mb-4">
-                  <h3 className={`font-bold ${t.textAccent} mb-2`}>Added Items:</h3>
-                  <div className="space-y-2 max-h-60 overflow-y-auto">
-                    {cafeItems.map(item => (
-                      <div key={item.id} className={`p-2 rounded ${t.panelBg} border ${t.border} flex justify-between`}>
-                        <span>{item.name}</span>
-                        <span>Rs {item.price}</span>
-                      </div>
-                    ))}
-                    {cafeItems.length === 0 && (
-                      <p className="text-slate-500 text-center py-4">No items added yet</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className={`p-4 border-t ${t.border} font-bold text-lg ${t.textHighlight}`}>
-                Total Cafe Sale: Rs {totalCafeSale.toFixed(2)}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* RIGHT SIDE PANEL - REPORTS */}
-        <AnimatePresence>
-          {showReportsPanel && (
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className={`fixed right-0 top-0 h-full w-80 z-[100] ${t.panelBg} border-l ${t.border} shadow-2xl flex flex-col`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className={`p-4 border-b ${t.border} flex justify-between items-center`}>
-                <h2 className={`text-xl font-bold ${t.textAccent}`}>Reports</h2>
-                <button
-                  onClick={() => setShowReportsPanel(false)}
-                  className={`w-8 h-8 rounded-full ${t.button} flex items-center justify-center`}
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="p-4 flex-1 overflow-y-auto">
-                <div className={`p-4 rounded-lg ${t.panelBg} border ${t.border} mb-4`}>
-                  <h3 className={`font-bold ${t.textMain} mb-2`}>Section 1 Total</h3>
-                  <p className={`text-2xl font-black ${t.textHighlight}`}>Rs {section1Total.toFixed(2)}</p>
-                </div>
-
-                <div className={`p-4 rounded-lg ${t.panelBg} border ${t.border} mb-4`}>
-                  <h3 className={`font-bold ${t.textMain} mb-2`}>Section 2 Total</h3>
-                  <p className={`text-2xl font-black ${t.textHighlight}`}>Rs {section2Total.toFixed(2)}</p>
-                </div>
-              </div>
-
-              <div className={`p-6 bg-gradient-to-r from-black/40 to-transparent border-t ${t.border} font-bold text-center relative`}>
-                {/* Gross Sale */}
-                <div className="mb-3">
-                  <p className={`text-xs uppercase tracking-widest ${t.textAccent} opacity-70 mb-0.5`}>Gross Sale</p>
-                  <p className={`text-2xl font-black ${t.textHighlight}`}>Rs {grandTotal.toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</p>
-                </div>
-                {/* Inventory Expense */}
-                <div className="mb-3">
-                  <p className="text-xs uppercase tracking-widest text-red-400 opacity-80 mb-0.5">Inventory Expense</p>
-                  <p className="text-2xl font-black text-red-400 drop-shadow">- Rs {totalInventoryCost.toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</p>
-                </div>
-                {/* Divider */}
-                <div className={`border-t ${t.border} my-2`} />
-                {/* Net Balance */}
-                <div>
-                  <p className={`text-xs uppercase tracking-widest mb-0.5 ${netBalance < 0 ? 'text-red-400' : 'text-yellow-400'} opacity-80`}>Net Balance</p>
-                  <p className={`text-4xl font-black drop-shadow-lg ${netBalance < 0 ? 'text-red-400 animate-pulse' : 'text-yellow-400'}`}>
-                    Rs {netBalance.toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                  </p>
-                </div>
-                {/* Auto-save indicator */}
-                {showSaveIndicator && (
-                  <div className="absolute -top-2 -right-2 flex items-center justify-center">
-                    <span className="bg-green-500 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1 animate-in fade-in zoom-in duration-300">
-                      <span className="text-xs">✓</span> Saved
-                    </span>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* TRIGGER BUTTONS FOR THE PANELS */}
-        {/* CAFE tab — pointer-events-none wrapper so content area is never blocked */}
-        <div className="pointer-events-none fixed left-0 top-1/2 -translate-y-1/2 z-[5]">
-          <button
-            onClick={() => { setShowCafePanel(true); setShowReportsPanel(false); }}
-            className={`pointer-events-auto -translate-x-[calc(100%-8px)] hover:translate-x-0 transition-transform duration-200 ${t.panelBg} border ${t.border} px-2 py-4 rounded-l-lg font-bold ${t.textAccent} rotate-180`}
-            style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
-          >
-            CAFE
-          </button>
-        </div>
-
-        {/* REPORTS tab — pointer-events-none wrapper so content area is never blocked */}
-        <div className="pointer-events-none fixed right-0 top-1/2 -translate-y-1/2 z-[5]">
-          <button
-            onClick={() => { setShowReportsPanel(true); setShowCafePanel(false); }}
-            className={`pointer-events-auto translate-x-[calc(100%-8px)] hover:translate-x-0 transition-transform duration-200 ${t.panelBg} border ${t.border} px-2 py-4 rounded-r-lg font-bold ${t.textAccent}`}
-            style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
-          >
-            REPORTS
-          </button>
-        </div>
       </div>
     </div>
-    </>
+    </div>{/* ── /zoom viewport wrapper ── */}
+
+    {/* ══════════════════════════════════════════════════════════════════════════════
+        PANELS + TAB BUTTONS — outside the CSS transform wrapper.
+        Reason: position:fixed inside a CSS transform resolves relative to the
+        transformed ancestor, not the viewport. Panels must always span from the
+        top of the viewport to just above the footer (58px), regardless of uiScale.
+        Height = calc(100vh - 58px) ensures the sticky bottom totals are always
+        visible and never hidden behind the footer nav.
+        ══════════════════════════════════════════════════════════════════════════════ */}
+
+
+    {/* ── LEFT PANEL — CAFE INVENTORY ─────────────────────────────────────────── */}
+    <AnimatePresence>
+      {showCafePanel && (
+        <motion.div
+          initial={{ x: '-100%' }}
+          animate={{ x: 0 }}
+          exit={{ x: '-100%' }}
+          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+          className={`${t.panelBg} border-r ${t.border} shadow-2xl flex flex-col`}
+          style={{ position: 'fixed', left: 0, top: 0, width: 320, height: 'calc(100vh - 58px)', zIndex: 150 }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className={`p-4 border-b ${t.border} flex justify-between items-center shrink-0`}>
+            <h2 className={`text-xl font-bold ${t.textAccent}`}>Cafe Inventory</h2>
+            <button onClick={() => setShowCafePanel(false)} className={`w-8 h-8 rounded-full ${t.button} flex items-center justify-center`}>✕</button>
+          </div>
+
+          <div className="p-4 flex-1 overflow-y-auto min-h-0 panel-scroll pb-10">
+            {/* Add item form */}
+            <div className="mb-4">
+              <input
+                type="text"
+                value={itemName}
+                onChange={(e) => setItemName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addCafeItem()}
+                placeholder="Item Name (e.g. Tea, Biscuits)"
+                className={`w-full p-2 mb-2 rounded ${t.panelBg} border ${t.border} text-white`}
+              />
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={itemPrice}
+                onChange={(e) => setItemPrice(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addCafeItem()}
+                placeholder="Amount (Rs)"
+                className={`w-full p-2 mb-2 rounded ${t.panelBg} border ${t.border} text-white`}
+              />
+              <button
+                onClick={addCafeItem}
+                className={`w-full py-2 rounded font-bold transition-all duration-150 ${t.button} text-white`}
+                style={inventoryToast === 'saved' ? { boxShadow: '0 0 0 2px #22c55e, 0 0 14px rgba(34,197,94,0.5)' } : undefined}
+              >
+                {inventoryToast === 'saved' ? '✅ SAVED' : '+ Add Item'}
+              </button>
+            </div>
+
+            {/* Item list */}
+            <div className="mb-4">
+              <h3 className={`font-bold ${t.textAccent} mb-2`} style={{ fontSize: 12, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                Items ({cafeItems.length})
+              </h3>
+              <div className="space-y-1.5 max-h-64 overflow-y-auto">
+                {cafeItems.map(item => (
+                  <div key={item.id} className={`px-2 py-1.5 rounded ${t.panelBg} border ${t.border} flex justify-between items-center`} style={{ fontSize: 12 }}>
+                    <span className="truncate flex-1 mr-2">{item.name}</span>
+                    <span className="font-bold shrink-0 mr-2" style={{ color: '#fbbf24' }}>Rs {item.price}</span>
+                    <button
+                      onClick={() => setCafeItems(prev => prev.filter(i => i.id !== item.id))}
+                      style={{ color: '#ef4444', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 13, lineHeight: 1, padding: '0 2px' }}
+                      title="Remove item"
+                    >✕</button>
+                  </div>
+                ))}
+                {cafeItems.length === 0 && (
+                  <p className="text-slate-500 text-center py-4" style={{ fontSize: 12 }}>No items — data persists after close</p>
+                )}
+              </div>
+            </div>
+
+            {/* Reset button */}
+            {cafeItems.length > 0 && (
+              <button
+                onClick={() => {
+                  if (window.confirm('Reset all inventory items? This cannot be undone.')) {
+                    setCafeItems([]);
+                    setInventoryToast('reset');
+                    setTimeout(() => setInventoryToast(null), 1500);
+                  }
+                }}
+                style={{ width: '100%', padding: '6px', borderRadius: 6, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.35)', color: '#ef4444', fontSize: 11, fontWeight: 700, cursor: 'pointer', letterSpacing: '0.05em', textTransform: 'uppercase' }}
+              >
+                {inventoryToast === 'reset' ? '✅ Cleared' : '🗑 Reset Inventory'}
+              </button>
+            )}
+          </div>
+
+          <div className={`p-4 border-t ${t.border} font-bold text-lg ${t.textHighlight} shrink-0`}>
+            Total: Rs {totalCafeSale.toFixed(2)}
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+
+    {/* ── RIGHT PANEL — REPORTS ───────────────────────────────────────────────── */}
+    <AnimatePresence>
+      {showReportsPanel && (
+        <motion.div
+          initial={{ x: '100%' }}
+          animate={{ x: 0 }}
+          exit={{ x: '100%' }}
+          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+          className={`${t.panelBg} border-l ${t.border} shadow-2xl flex flex-col`}
+          style={{ position: 'fixed', right: 0, top: 0, width: 320, height: 'calc(100vh - 58px)', zIndex: 150 }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className={`p-4 border-b ${t.border} flex justify-between items-center shrink-0`}>
+            <h2 className={`text-xl font-bold ${t.textAccent}`}>Reports</h2>
+            <button onClick={() => setShowReportsPanel(false)} className={`w-8 h-8 rounded-full ${t.button} flex items-center justify-center`}>✕</button>
+          </div>
+
+          <div className="p-4 flex-1 overflow-y-auto min-h-0 panel-scroll pb-10">
+            <div className={`p-4 rounded-lg ${t.panelBg} border ${t.border} mb-4`}>
+              <h3 className={`font-bold ${t.textMain} mb-2`}>Section 1 Total</h3>
+              <p className={`text-2xl font-black ${t.textHighlight}`}>Rs {section1Total.toFixed(2)}</p>
+            </div>
+
+            <div className={`p-4 rounded-lg ${t.panelBg} border ${t.border} mb-4`}>
+              <h3 className={`font-bold ${t.textMain} mb-2`}>Section 2 Total</h3>
+              <p className={`text-2xl font-black ${t.textHighlight}`}>Rs {section2Total.toFixed(2)}</p>
+            </div>
+          </div>
+
+          <div className={`p-6 bg-gradient-to-r from-black/40 to-transparent border-t ${t.border} font-bold text-center relative shrink-0`}>
+            {/* Gross Sale */}
+            <div className="mb-3">
+              <p className={`text-xs uppercase tracking-widest ${t.textAccent} opacity-70 mb-0.5`}>Gross Sale</p>
+              <p className={`text-2xl font-black ${t.textHighlight}`}>Rs {grandTotal.toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</p>
+            </div>
+            {/* Inventory Expense */}
+            <div className="mb-3">
+              <p className="text-xs uppercase tracking-widest text-red-400 opacity-80 mb-0.5">Inventory Expense</p>
+              <p className="text-2xl font-black text-red-400 drop-shadow">- Rs {totalInventoryCost.toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</p>
+            </div>
+            {/* Divider */}
+            <div className={`border-t ${t.border} my-2`} />
+            {/* Net Balance */}
+            <div>
+              <p className={`text-xs uppercase tracking-widest mb-0.5 ${netBalance < 0 ? 'text-red-400' : 'text-yellow-400'} opacity-80`}>Net Balance</p>
+              <p className={`text-4xl font-black drop-shadow-lg ${netBalance < 0 ? 'text-red-400 animate-pulse' : 'text-yellow-400'}`}>
+                Rs {netBalance.toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+              </p>
+            </div>
+            {/* Auto-save indicator */}
+            {showSaveIndicator && (
+              <div className="absolute -top-2 -right-2 flex items-center justify-center">
+                <span className="bg-green-500 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1 animate-in fade-in zoom-in duration-300">
+                  <span className="text-xs">✓</span> Saved
+                </span>
+              </div>
+            )}
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+
+    {/* ══════════════════════════════════════════════════════════════════════
+        FIXED FOOTER NAV — outside zoom wrapper (CSS transform breaks fixed).
+        Grid of 12 equal columns spans 100vw at scale-1 always.
+        ══════════════════════════════════════════════════════════════════════ */}
+    <nav style={{
+      position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 9999,
+      height: 58,
+      display: 'grid',
+      gridTemplateColumns: 'repeat(12, 1fr)',
+      background: 'rgba(4,6,16,0.97)',
+      backdropFilter: 'blur(18px)',
+      WebkitBackdropFilter: 'blur(18px)',
+      borderTop: '1px solid rgba(255,255,255,0.07)',
+      boxShadow: '0 -6px 32px rgba(0,0,0,0.92), inset 0 1px 0 rgba(255,255,255,0.04)',
+    } as React.CSSProperties}>
+
+      {/* 1 — USERS */}
+      <button className={`footer-btn${currentView === 'users' ? ' fb-active' : ''}`}
+        onClick={() => setCurrentView('users')}
+        style={{
+          color: currentView === 'users' ? '#22d3ee' : '#475569',
+          background: currentView === 'users' ? 'rgba(34,211,238,0.07)' : undefined,
+          boxShadow: currentView === 'users' ? 'inset 0 -2px 0 #22d3ee, 0 0 18px rgba(34,211,238,0.18)' : undefined,
+        }}
+      >
+        <span className="fb-icon">👥</span>
+        <span className="fb-label">Users</span>
+      </button>
+
+      {/* 2 — HISAB */}
+      <Link href="/hisab" prefetch={true} className="footer-btn"
+        style={{ color: '#fbbf24', position: 'relative' }}
+        title="Monthly Accounts"
+      >
+        <span className="fb-icon">🧾</span>
+        <span className="fb-label">Hisab</span>
+        {hisabDotActive && <span style={{ position: 'absolute', top: 6, right: 8, width: 6, height: 6, borderRadius: '50%', background: '#34d399', boxShadow: '0 0 6px #34d399' }} />}
+      </Link>
+
+      {/* 3 — UDHAR */}
+      <Link href="/udhar" prefetch={true} className="footer-btn"
+        style={{ color: '#c084fc' }}
+        title="Udhar Ledger"
+      >
+        <span className="fb-icon">📒</span>
+        <span className="fb-label">Udhar</span>
+      </Link>
+
+      {/* 4 — BRAIN */}
+      <Link href="/brain" prefetch={true} className="footer-btn"
+        style={{ color: '#818cf8' }}
+        title="Brain — 10-Year Record Finder"
+      >
+        <span className="fb-icon">🧠</span>
+        <span className="fb-label">Brain</span>
+      </Link>
+
+      {/* 5 — WORKERS */}
+      <button className={`footer-btn${currentView === 'workers' ? ' fb-active' : ''}`}
+        onClick={() => setCurrentView('workers')}
+        style={{
+          color: currentView === 'workers' ? '#94a3b8' : '#475569',
+          background: currentView === 'workers' ? 'rgba(148,163,184,0.07)' : undefined,
+          boxShadow: currentView === 'workers' ? 'inset 0 -2px 0 #94a3b8' : undefined,
+        }}
+      >
+        <span className="fb-icon">👷</span>
+        <span className="fb-label">Workers</span>
+      </button>
+
+      {/* 6 — EXPENSES */}
+      <button className={`footer-btn${currentView === 'expenses' ? ' fb-active' : ''}`}
+        onClick={() => setCurrentView('expenses')}
+        style={{
+          color: currentView === 'expenses' ? '#f87171' : '#475569',
+          background: currentView === 'expenses' ? 'rgba(248,113,113,0.07)' : undefined,
+          boxShadow: currentView === 'expenses' ? 'inset 0 -2px 0 #f87171' : undefined,
+        }}
+      >
+        <span className="fb-icon">📉</span>
+        <span className="fb-label">Expenses</span>
+      </button>
+
+      {/* 7 — GRAPH */}
+      <button className={`footer-btn${currentView === 'analytics' ? ' fb-active' : ''}`}
+        onClick={() => setCurrentView('analytics')}
+        style={{
+          color: currentView === 'analytics' ? '#34d399' : '#475569',
+          background: currentView === 'analytics' ? 'rgba(52,211,153,0.07)' : undefined,
+          boxShadow: currentView === 'analytics' ? 'inset 0 -2px 0 #34d399' : undefined,
+        }}
+      >
+        <span className="fb-icon">📊</span>
+        <span className="fb-label">Graph</span>
+      </button>
+
+      {/* 8 — FINANCIALS */}
+      <button className="footer-btn"
+        onClick={() => { setAuthAction({ type: 'ACCESS_HQ' }); setShowAuthModal(true); }}
+        style={{ color: '#a78bfa' }}
+      >
+        <span className="fb-icon">🔒</span>
+        <span className="fb-label">Finance</span>
+      </button>
+
+      {/* 9 — BACKUP */}
+      <button className="footer-btn"
+        onClick={handleManualBackup}
+        style={{ color: '#38bdf8' }}
+        title="Create Manual Backup"
+      >
+        <span className="fb-icon">☁️</span>
+        <span className="fb-label">Backup</span>
+      </button>
+
+      {/* 10 — THEMES */}
+      <Link href="/themes" prefetch={true} className="footer-btn"
+        style={{ color: '#e879f9' }}
+        title="Theme Selector"
+      >
+        <span className="fb-icon">🎨</span>
+        <span className="fb-label">Themes</span>
+      </Link>
+
+      {/* 11 — SETTINGS */}
+      <button className="footer-btn"
+        onClick={() => setShowSettingsModal(true)}
+        style={{ color: '#64748b' }}
+        title="Settings"
+      >
+        <span className="fb-icon">⚙️</span>
+        <span className="fb-label">Settings</span>
+      </button>
+
+      {/* 12 — ZOOM */}
+      <div className="footer-btn" style={{ flexDirection: 'row', gap: 0, padding: 0, cursor: 'default' }}>
+        <button
+          onClick={() => setUiScale(s => Math.max(0.6, parseFloat((s - 0.05).toFixed(2))))}
+          disabled={uiScale <= 0.6}
+          title="Zoom Out"
+          style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: uiScale <= 0.6 ? 'not-allowed' : 'pointer', color: uiScale <= 0.6 ? '#1e293b' : '#22d3ee', fontSize: 16, fontWeight: 900, transition: 'all 0.15s' }}
+        >－</button>
+        <button
+          onClick={() => setUiScale(1.0)}
+          title="Reset zoom"
+          style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: 'pointer', color: uiScale === 1.0 ? '#334155' : '#22d3ee', fontSize: 8.5, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', fontFamily: 'monospace', transition: 'all 0.15s', gap: 2 }}
+        >
+          <span style={{ fontSize: 10 }}>🔍</span>
+          {Math.round(uiScale * 100)}%
+        </button>
+        <button
+          onClick={() => setUiScale(s => Math.min(1.5, parseFloat((s + 0.05).toFixed(2))))}
+          disabled={uiScale >= 1.5}
+          title="Zoom In"
+          style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: uiScale >= 1.5 ? 'not-allowed' : 'pointer', color: uiScale >= 1.5 ? '#1e293b' : '#22d3ee', fontSize: 16, fontWeight: 900, transition: 'all 0.15s' }}
+        >＋</button>
+      </div>
+
+    </nav>
+</>
   );
 }
