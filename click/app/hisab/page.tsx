@@ -126,6 +126,15 @@ const MONTHS = [
 //  Page
 // ─────────────────────────────────────────────────────────────
 export default function HisabPage() {
+  // ── SESSION PERSISTENCE: Global Page Zoom (Plus/Minus) ──
+  const [uiScale, setUiScale] = useState<number>(1);
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const sessionVal = sessionStorage.getItem('globalPageScale');
+      if (sessionVal) setUiScale(parseFloat(sessionVal));
+    }
+  }, []);
+
   // ── Init from CLICK_SELECTED_DATE (set by main dashboard) ──
   const initDate = useRef(readSelectedDate());
 
@@ -301,7 +310,20 @@ export default function HisabPage() {
   //  Render
   // ─────────────────────────────────────────────────────────
   return (
-    <div className="h-screen bg-gradient-to-br from-[#050a1a] via-[#0a0f2e] to-[#060d1f] text-white font-sans flex flex-col overflow-hidden">
+    <>
+    {/* Zoom viewport wrapper — ensures scale is applied globally in this session */}
+    <div style={{ width: '100vw', height: '100vh', overflow: 'hidden', position: 'relative', background: '#050a1a' }}>
+    <div 
+      className="h-screen text-white font-sans flex flex-col overflow-hidden"
+      style={{ 
+        background: 'gradient-to-br from-[#050a1a] via-[#0a0f2e] to-[#060d1f]',
+        width: `${parseFloat((100 / uiScale).toFixed(4))}vw`,
+        height: `${parseFloat((100 / uiScale).toFixed(4))}vh`,
+        transform: `scale(${uiScale})`,
+        transformOrigin: 'top left',
+        transition: 'transform 0.2s ease-in-out, width 0.2s ease-in-out, height 0.2s ease-in-out',
+      }}
+    >
 
       {/* ── Header ── */}
       <header className="flex items-center justify-between px-4 py-3 bg-white/[0.04] border-b border-white/10 backdrop-blur-xl sticky top-0 z-50 shrink-0">
@@ -725,5 +747,7 @@ export default function HisabPage() {
         .custom-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(34,211,238,0.35) transparent; }
       `}</style>
     </div>
+    </div>
+    </>
   );
 }

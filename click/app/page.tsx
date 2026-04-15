@@ -16,130 +16,42 @@ import { THEMES } from './lib/themes';
 
 const ThreeDAnalytics = dynamic_import(() => import('../components/ThreeDAnalytics'), { ssr: false });
 
-// ─── AI MUNSHI — inline SVG logo ────────────────────────────────────────────
-// Pure vector: stays sharp at every zoom level, no image files needed.
-// Design: angular robotic face + neural-node crown + blue glow.
-function AiMunshiLogo({ size = 40, active = false, searching = false }: { size?: number; active?: boolean; searching?: boolean }) {
+// ─── AI MUNSHI — transparent digital node SVG ──────────────────────────────
+// High-definition geometric node with light-paths and sharp edges.
+function AiMunshiLogo({ size = 42, active = false, searching = false }: { size?: number; active?: boolean; searching?: boolean }) {
+  const accent = 'var(--accent, #22d3ee)';
   return (
     <svg
       width={size} height={size}
       viewBox="0 0 48 48"
+      fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      style={{ display: 'block', flexShrink: 0 }}
-      aria-label="AI Munshi"
+      className={`transition-all duration-300 ${searching ? 'animate-pulse' : ''}`}
+      style={{ filter: active ? `drop-shadow(0 0 8px ${accent})` : 'none' }}
     >
-      <defs>
-        {/* Soft glow for eyes and accent elements */}
-        <filter id="am-eye-glow" x="-60%" y="-60%" width="220%" height="220%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="1.8" result="b"/>
-          <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-        </filter>
-        {/* Stronger outer glow for active state */}
-        <filter id="am-outer-glow" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b"/>
-          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-        </filter>
-        {/* Face gradient — dark steel */}
-        <linearGradient id="am-face" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1a2540"/>
-          <stop offset="100%" stopColor="#060d1a"/>
-        </linearGradient>
-        {/* Eye fill — electric blue scan */}
-        <linearGradient id="am-eye" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#1d4ed8"/>
-          <stop offset="45%" stopColor="#60a5fa"/>
-          <stop offset="55%" stopColor="#93c5fd"/>
-          <stop offset="100%" stopColor="#1d4ed8"/>
-        </linearGradient>
-      </defs>
-
-      {/* ── NEURAL CROWN (top nodes) ── */}
-      <line x1="17" y1="5.5" x2="24" y2="3" stroke="#2563eb" strokeWidth="0.6" opacity="0.7"/>
-      <line x1="31" y1="5.5" x2="24" y2="3" stroke="#2563eb" strokeWidth="0.6" opacity="0.7"/>
-      <line x1="12" y1="7" x2="17" y2="5.5" stroke="#1e40af" strokeWidth="0.5" opacity="0.5"/>
-      <line x1="36" y1="7" x2="31" y2="5.5" stroke="#1e40af" strokeWidth="0.5" opacity="0.5"/>
-      <circle cx="24" cy="3" r="1.8" fill="#3b82f6" filter="url(#am-eye-glow)" opacity={searching ? 1 : 0.85}/>
-      <circle cx="17" cy="5.5" r="1.1" fill="#2563eb" opacity="0.75"/>
-      <circle cx="31" cy="5.5" r="1.1" fill="#2563eb" opacity="0.75"/>
-      <circle cx="12" cy="7" r="0.8" fill="#1d4ed8" opacity="0.55"/>
-      <circle cx="36" cy="7" r="0.8" fill="#1d4ed8" opacity="0.55"/>
-
-      {/* ── HEAD — angular octagon ── */}
-      <polygon
-        points="11,7 37,7 44,14 44,35 37,42 11,42 4,35 4,14"
-        fill="url(#am-face)"
-        stroke={active ? '#3b82f6' : '#1e3a5f'}
-        strokeWidth={active ? '1.4' : '1'}
-      />
-      {/* Active/searching outer glow ring */}
-      {(active || searching) && (
-        <polygon
-          points="11,7 37,7 44,14 44,35 37,42 11,42 4,35 4,14"
-          fill="none" stroke="#3b82f6" strokeWidth="2.5"
-          opacity="0.45" filter="url(#am-outer-glow)"
-        />
-      )}
-
-      {/* ── CROWN PLATE ── */}
-      <polygon points="15,7 33,7 37,11 11,11" fill="#0d1829" stroke="#1e3a5f" strokeWidth="0.6"/>
-      {/* Crown circuit traces */}
-      <line x1="18" y1="11" x2="18" y2="14" stroke="#1e40af" strokeWidth="0.5" opacity="0.6"/>
-      <line x1="30" y1="11" x2="30" y2="14" stroke="#1e40af" strokeWidth="0.5" opacity="0.6"/>
-      <line x1="18" y1="12.5" x2="30" y2="12.5" stroke="#162032" strokeWidth="0.4" opacity="0.7"/>
-      <circle cx="24" cy="12.5" r="0.9" fill="#2563eb" opacity="0.5"/>
-
-      {/* ── BROW RIDGE ── */}
-      <line x1="5" y1="16.5" x2="20" y2="16.5" stroke="#2563eb" strokeWidth="0.8" opacity="0.55"/>
-      <line x1="28" y1="16.5" x2="43" y2="16.5" stroke="#2563eb" strokeWidth="0.8" opacity="0.55"/>
-
-      {/* ── LEFT EYE ── */}
-      <polygon points="6,17.5 19,17.5 21.5,20.5 19,23.5 6,23.5 3.5,20.5" fill="#010810" stroke="#1e40af" strokeWidth="0.9"/>
-      <polygon points="7,18.5 18,18.5 20,20.5 18,22.5 7,22.5 5,20.5"
-        fill="url(#am-eye)" filter="url(#am-eye-glow)" opacity="0.95"/>
-      {/* Scan line */}
-      <line x1="4" y1="20.5" x2="21" y2="20.5" stroke="#ffffff" strokeWidth="0.35" opacity="0.45"/>
-      {/* Specular highlight */}
-      <line x1="7.5" y1="19" x2="11" y2="19" stroke="#ffffff" strokeWidth="0.7" opacity="0.45"/>
-
-      {/* ── RIGHT EYE ── */}
-      <polygon points="29,17.5 42,17.5 44.5,20.5 42,23.5 29,23.5 26.5,20.5" fill="#010810" stroke="#1e40af" strokeWidth="0.9"/>
-      <polygon points="30,18.5 41,18.5 43,20.5 41,22.5 30,22.5 28,20.5"
-        fill="url(#am-eye)" filter="url(#am-eye-glow)" opacity="0.95"/>
-      <line x1="27" y1="20.5" x2="44" y2="20.5" stroke="#ffffff" strokeWidth="0.35" opacity="0.45"/>
-      <line x1="30.5" y1="19" x2="34" y2="19" stroke="#ffffff" strokeWidth="0.7" opacity="0.45"/>
-
-      {/* ── NOSE / SENSOR BLOCK ── */}
-      <rect x="19.5" y="26" width="9" height="5.5" rx="1.2" fill="#080f1c" stroke="#162032" strokeWidth="0.6"/>
-      <circle cx="22" cy="28.8" r="1" fill="#2563eb" opacity={searching ? 0.9 : 0.6}/>
-      <circle cx="26" cy="28.8" r="1" fill="#2563eb" opacity={searching ? 0.9 : 0.6}/>
-      <line x1="22" y1="28.8" x2="26" y2="28.8" stroke="#1d4ed8" strokeWidth="0.4" opacity="0.5"/>
-
-      {/* ── CHEEK VENTS ── */}
-      <line x1="5.5" y1="25" x2="5.5" y2="31" stroke="#1e3a5f" strokeWidth="0.6" opacity="0.6"/>
-      <line x1="7" y1="27" x2="11" y2="27" stroke="#162032" strokeWidth="0.5" opacity="0.45"/>
-      <line x1="7" y1="29" x2="11" y2="29" stroke="#162032" strokeWidth="0.5" opacity="0.45"/>
-      <line x1="42.5" y1="25" x2="42.5" y2="31" stroke="#1e3a5f" strokeWidth="0.6" opacity="0.6"/>
-      <line x1="37" y1="27" x2="41" y2="27" stroke="#162032" strokeWidth="0.5" opacity="0.45"/>
-      <line x1="37" y1="29" x2="41" y2="29" stroke="#162032" strokeWidth="0.5" opacity="0.45"/>
-
-      {/* ── JAW / MOUTH GRILLE ── */}
-      <rect x="8" y="33" width="32" height="6.5" rx="1.2" fill="#060c18" stroke="#162032" strokeWidth="0.6"/>
-      {[11.5, 15.5, 19.5, 24, 28.5, 32.5, 36.5].map((x, i) => (
-        <line key={i} x1={x} y1="33.8" x2={x} y2="38.8" stroke="#1e40af" strokeWidth="0.45" opacity="0.5"/>
-      ))}
-      <rect x="9" y="35.5" width="30" height="1" rx="0.5" fill="#2563eb" opacity="0.25"/>
-
-      {/* ── EAR PANELS ── */}
-      <polygon points="4,21 6,18 6,23 4,24" fill="#0a1525" stroke="#162032" strokeWidth="0.5"/>
-      <polygon points="44,21 42,18 42,23 44,24" fill="#0a1525" stroke="#162032" strokeWidth="0.5"/>
-
-      {/* ── CHIN DETAIL ── */}
-      <line x1="14" y1="39.5" x2="34" y2="39.5" stroke="#1e40af" strokeWidth="0.5" opacity="0.4"/>
-      <line x1="17" y1="41" x2="31" y2="41" stroke="#162032" strokeWidth="0.4" opacity="0.3"/>
+      {/* Outer Hexagonal Frame (Sharp lines) */}
+      <path d="M24 4L40.45 13.5V34.5L24 44L7.55 34.5V13.5L24 4Z" stroke={accent} strokeWidth="1.5" strokeOpacity="0.3" />
+      
+      {/* Inner Core Node */}
+      <circle cx="24" cy="24" r="5" fill={accent} fillOpacity={active ? "0.9" : "0.5"} />
+      <circle cx="24" cy="24" r="8" stroke={accent} strokeWidth="0.5" strokeOpacity="0.4" />
+      
+      {/* Light Paths (Neural Connections) */}
+      <path d="M24 9V19M24 29V39M9 16L19 21.5M29 26.5L39 32M9 32L19 26.5M29 21.5L39 16" stroke={accent} strokeWidth="1" strokeOpacity="0.6" strokeLinecap="round" />
+      
+      {/* Peripheral Nodes */}
+      <circle cx="24" cy="9" r="2" fill={accent} fillOpacity="0.7" />
+      <circle cx="24" cy="39" r="2" fill={accent} fillOpacity="0.7" />
+      <circle cx="9" cy="16" r="2" fill={accent} fillOpacity="0.7" />
+      <circle cx="39" cy="32" r="2" fill={accent} fillOpacity="0.7" />
+      <circle cx="9" cy="32" r="2" fill={accent} fillOpacity="0.7" />
+      <circle cx="39" cy="16" r="2" fill={accent} fillOpacity="0.7" />
+      
+      {/* Subtle Digital Glitch/Scan Detail */}
+      <rect x="18" y="23" width="12" height="2" fill={accent} fillOpacity="0.2" />
     </svg>
   );
 }
-// ────────────────────────────────────────────────────────────────────────────
 
 // --- CSS FOR ANIMATIONS ---
 const styles = `
@@ -224,6 +136,11 @@ const styles = `
     100% { box-shadow: 0 0 5px #ff9900; }
   }
   .neon-blink { animation: neon-blink 1.5s ease-in-out infinite alternate; will-change: box-shadow; }
+  @keyframes breathing-glow {
+    0%, 100% { filter: drop-shadow(0 0 5px var(--accent, #22d3ee)) opacity(0.8); transform: scale(1); }
+    50% { filter: drop-shadow(0 0 15px var(--accent, #22d3ee)) opacity(1); transform: scale(1.05); }
+  }
+  .animate-breathing { animation: breathing-glow 3s ease-in-out infinite; }
   .bar-grow { animation: grow-up 1s ease-out forwards; }
   @keyframes grow-up { from { height: 0; opacity: 0; } to { opacity: 1; } }
   .perspective-container { perspective: 1000px; }
@@ -298,11 +215,13 @@ const styles = `
     content-visibility: auto;
     contain-intrinsic-size: 0 40px; /* h-10 (40px), no my margins */
     min-height: 40px; /* enforce consistent row height for virtual window accuracy */
+    background-color: var(--bg-row);
+    color: var(--text-main);
   }
-  /* Neon focus: theme-aware glow via --accent-rgb CSS variable */
+  /* Neon focus: theme-aware glow via --accent CSS variable */
   .cv-row input:focus {
     outline: none;
-    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.4), 0 0 8px rgba(var(--accent-rgb), 0.2);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 8px var(--accent);
     border-radius: 4px;
     transition: box-shadow 0.15s ease;
   }
@@ -475,14 +394,19 @@ export default function ClickDashboard() {
   useEffect(() => {
     const theme = THEMES[themeIndex] ?? THEMES[0];
     const root = document.documentElement;
+    // Strict CSS Variable Isolation as requested
+    root.style.setProperty('--bg-main', theme.bgMain);
+    root.style.setProperty('--bg-row', theme.bgRow);
+    root.style.setProperty('--text-main', theme.textMainHex);
+    root.style.setProperty('--accent', theme.accentHex);
+    
+    // Legacy support for other components
     root.style.setProperty('--theme-accent', theme.previewAccent);
     root.style.setProperty('--theme-bg', theme.previewBg);
     if (theme.accentRgb) root.style.setProperty('--theme-accent-rgb', theme.accentRgb);
+    
     // Row system vars — re-injected on every theme change
     const rgb = theme.accentRgb ?? '34,211,238';
-    const hex = theme.previewBg.replace('#', '');
-    const pr = parseInt(hex.slice(0, 2), 16), pg = parseInt(hex.slice(2, 4), 16), pb = parseInt(hex.slice(4, 6), 16);
-    root.style.setProperty('--row-bg', `rgba(${pr},${pg},${pb},0.82)`);
     root.style.setProperty('--row-bg-alt', `rgba(${rgb},0.05)`);
     root.style.setProperty('--row-bg-active', `rgba(${rgb},0.16)`);
     root.style.setProperty('--row-bg-selected', `rgba(${rgb},0.11)`);
@@ -506,13 +430,41 @@ export default function ClickDashboard() {
   }, []); // intentionally empty — handler captures setThemeIndex which is stable
 
   const [uiScale, setUiScale] = useState<number>(() => {
-    if (typeof window === 'undefined') return 1.0;
+    if (typeof window === 'undefined') return 2.2;
+    try {
+      // Priority 1: Check sessionStorage for current browser session persistence
+      const sessionVal = sessionStorage.getItem('globalPageScale');
+      if (sessionVal) return parseFloat(sessionVal);
+
+      // Priority 2: Check main DB (localStorage) for historical persistence
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return typeof parsed.uiScale === 'number' ? parsed.uiScale : 2.2;
+    } catch { return 2.2; }
+  });
+
+  const [cabinFontSize, setCabinFontSize] = useState<number>(() => {
+    if (typeof window === 'undefined') return 10;
     try {
       const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
       const parsed = raw ? JSON.parse(raw) : {};
-      return typeof parsed.uiScale === 'number' ? parsed.uiScale : 1.0;
-    } catch { return 1.0; }
+      return typeof parsed.cabinFontSize === 'number' ? parsed.cabinFontSize : 10;
+    } catch { return 10; }
   });
+
+  // --- SESSION PERSISTENCE SYNC (RESET ON TAB CLOSE) ---
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('globalPageScale', uiScale.toString());
+    }
+  }, [uiScale]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('serialFontSize', cabinFontSize.toString());
+    }
+  }, [cabinFontSize]);
+
   const [adminPin, setAdminPin] = useState("7860");
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authAction, setAuthAction] = useState<AuthAction>({ type: 'ACCESS_HQ' });
@@ -575,14 +527,6 @@ export default function ClickDashboard() {
 
   // Tracks which cabin input is showing the over-limit red flash (clears after 800ms)
   const [cabinOverLimitId, setCabinOverLimitId] = useState<number | null>(null);
-  const [cabinFontSize, setCabinFontSize] = useState<number>(() => {
-    if (typeof window === 'undefined') return 10;
-    try {
-      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
-      const parsed = raw ? JSON.parse(raw) : {};
-      return typeof parsed.cabinFontSize === 'number' ? parsed.cabinFontSize : 10;
-    } catch { return 10; }
-  });
   const cabinOverLimitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Tracks which cabin input is showing the duplicate red flash (clears after 1200ms)
   const [cabinDuplicateId, setCabinDuplicateId] = useState<number | null>(null);
@@ -728,11 +672,35 @@ export default function ClickDashboard() {
   const [cafeItems, setCafeItems] = useState<{ id: number; name: string; price: number }[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
+      // Priority 1: Check dedicated strict storage key
+      const strictRaw = localStorage.getItem('cafe_inventory_data');
+      if (strictRaw) {
+        const parsed = JSON.parse(strictRaw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+      // Priority 2: Fallback to main DB key (for migration/legacy support)
       const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
       const parsed = raw ? JSON.parse(raw) : {};
       return Array.isArray(parsed.cafeItems) ? parsed.cafeItems : [];
     } catch { return []; }
   });
+
+  // --- STRICT CAFE INVENTORY PERSISTENCE (FORCED SYNC) ---
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      // Immediate, non-debounced sync to dedicated storage on every change
+      localStorage.setItem('cafe_inventory_data', JSON.stringify(cafeItems));
+      
+      // Also update the main DB for overall consistency
+      const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
+      try {
+        const db = raw ? JSON.parse(raw) : {};
+        db.cafeItems = cafeItems;
+        localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(db));
+      } catch (e) { /* silent fallback */ }
+    }
+  }, [cafeItems]);
+
   const [itemName, setItemName] = useState("");
   const [itemPrice, setItemPrice] = useState("");
   const [inventoryToast, setInventoryToast] = useState<'saved' | 'reset' | null>(null);
@@ -751,9 +719,9 @@ export default function ClickDashboard() {
             if(parsed.archivedData) setArchivedData(parsed.archivedData);
             if(parsed.blockList) setBlockList(parsed.blockList);
             if(parsed.adminPin) setAdminPin(parsed.adminPin);
-            // themeIndex + uiScale are lazy-initialized above; no setX call needed here
             if(parsed.generatorLogs) setGeneratorLogs(parsed.generatorLogs);
             if(parsed.teaLogs) setTeaLogs(parsed.teaLogs);
+            if(parsed.cafeItems) setCafeItems(parsed.cafeItems);
         } catch (e) {
             // Error handled silently to avoid console noise in production
         }
@@ -780,7 +748,7 @@ export default function ClickDashboard() {
 
   useEffect(() => {
     // Stealth debounced auto-save — 800ms idle, then deferred to browser idle time
-    if (Object.keys(masterData).length === 0 && blockList.length === 0) return;
+    // Guard removed: ensure cafeItems and settings save even if masterData is empty
     if (saveDebounceRef.current) clearTimeout(saveDebounceRef.current);
     saveDebounceRef.current = setTimeout(() => {
       const dataToSave = {
@@ -855,7 +823,7 @@ export default function ClickDashboard() {
   const handleManualSave = useCallback(() => {
     const dataToSave = {
       masterData: sanitizeMasterData(masterDataRef.current),
-      blockList, adminPin, themeIndex, generatorLogs, teaLogs,
+      blockList, adminPin, themeIndex, generatorLogs, teaLogs, cafeItems,
     };
     const doWrite = () => {
       localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify(dataToSave));
@@ -868,7 +836,7 @@ export default function ClickDashboard() {
       setTimeout(doWrite, 0);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blockList, adminPin, themeIndex, generatorLogs, teaLogs, sanitizeMasterData]);
+  }, [blockList, adminPin, themeIndex, generatorLogs, teaLogs, cafeItems, sanitizeMasterData]);
   // ────────────────────────────────────────────────────────────────────────────
 
   // --- AUTO-SAVE EFFECT WITH CHANGE TRACKING ---
@@ -885,7 +853,8 @@ export default function ClickDashboard() {
           adminPin: parsed.adminPin || "7860",
           themeIndex: parsed.themeIndex !== undefined ? parsed.themeIndex : 0,
           generatorLogs: parsed.generatorLogs || [],
-          teaLogs: parsed.teaLogs || []
+          teaLogs: parsed.teaLogs || [],
+          cafeItems: parsed.cafeItems || []
         });
       } catch (e) {
         // Error handled silently to avoid console noise in production
@@ -900,7 +869,7 @@ export default function ClickDashboard() {
     return () => {
       clearInterval(autoSaveInterval);
     };
-  }, [masterData, archivedData, blockList, adminPin, themeIndex, generatorLogs, teaLogs]);
+  }, [masterData, archivedData, blockList, adminPin, themeIndex, generatorLogs, teaLogs, cafeItems]);
 
   // Function to handle incremental save
   const handleIncrementalSave = async () => {
@@ -915,6 +884,7 @@ export default function ClickDashboard() {
       themeIndex,
       generatorLogs,
       teaLogs,
+      cafeItems,
     };
 
     // Compare with last saved data to determine what changed
@@ -925,7 +895,8 @@ export default function ClickDashboard() {
       currentDataToSave.adminPin !== lastSavedData.adminPin ||
       currentDataToSave.themeIndex !== lastSavedData.themeIndex ||
       JSON.stringify(currentDataToSave.generatorLogs) !== JSON.stringify(lastSavedData.generatorLogs) ||
-      JSON.stringify(currentDataToSave.teaLogs) !== JSON.stringify(lastSavedData.teaLogs);
+      JSON.stringify(currentDataToSave.teaLogs) !== JSON.stringify(lastSavedData.teaLogs) ||
+      JSON.stringify(currentDataToSave.cafeItems) !== JSON.stringify(lastSavedData.cafeItems);
 
     if (hasChanges) {
       // Update last saved data
@@ -2165,13 +2136,13 @@ export default function ClickDashboard() {
             rowClass += 'frozen-row text-zinc-500 font-bold';
         }
         else if (showTenMinuteWarning) {
-            // P1 — ≤10 min amber blink (matches sort priority)
-            rowClass += 'animate-blink-amber text-amber-200 font-bold';
+            // P1 — ≤10 min amber (static text, no blink)
+            rowClass += 'text-amber-200 font-bold';
             if (isLockedByFields) rowClass += ' opacity-95';
         }
         else if (isWarning) {
-            // ~0-2 min remaining — orange neon pulse
-            rowClass += 'animate-neon-warning text-orange-300';
+            // ~0-2 min remaining — orange neon (static text, no pulse)
+            rowClass += 'text-orange-300';
             if (isLockedByFields) rowClass += ' bg-slate-800/90 opacity-95 font-bold';
         }
         else if (isLockedByFields) {
@@ -2322,7 +2293,7 @@ export default function ClickDashboard() {
                 readOnly={false}
                 tabIndex={0}
                 id={`name-${user.id}`}
-                className={`w-full px-1 text-sm font-bold focus:outline-none border-b ${(isLockedByTimeout || isEntryLocked) ? 'cursor-not-allowed' : ''} ${isLockedByTimeout ? 'bg-transparent text-zinc-600 border-transparent' : isEntryLocked ? 'bg-transparent text-slate-300 border-yellow-500/30' : 'bg-transparent border-white/5 focus:border-white/20 ' + (isConflict ? 'text-white' : isActiveSession ? 'text-emerald-400' : t.textMain)} ${!isEntryLocked && isActiveSession ? t.glow : ''}`}
+                className={`w-full px-1 text-sm font-bold focus:outline-none border-b ${(isLockedByTimeout || isEntryLocked) ? 'cursor-not-allowed' : ''} ${isLockedByTimeout ? 'bg-transparent text-zinc-600 border-transparent' : isEntryLocked ? 'bg-transparent text-slate-300 border-yellow-500/30' : 'bg-transparent border-white/5 focus:border-white/20 ' + (isConflict ? 'text-white' : isActiveSession ? 'text-emerald-400' : t.textMain)} ${!isEntryLocked && isActiveSession ? t.glow : ''} ${showTenMinuteWarning ? 'animate-pulse' : ''}`}
                 placeholder="Name"
                 value={user.name}
                 autoComplete="one-time-code"
@@ -2752,22 +2723,22 @@ export default function ClickDashboard() {
     )}
 
     {/* ── Zoom viewport wrapper — transparent so inner div's t.appBg gradient is visible ── */}
-    <div style={{ width: '100vw', height: '100vh', overflow: 'hidden', position: 'relative' }}>
+    <div style={{ width: '100vw', height: '100vh', overflowX: 'hidden', overflowY: 'auto', position: 'relative', display: 'flex', justifyContent: 'center' }}>
     <div
       className={`flex flex-col font-sans overflow-hidden relative ${t.appBg} ${showRotationOverlay ? 'hidden' : ''}`}
       style={{
         color: '#ffffff',
         touchAction: 'pan-y',
-        minHeight: '100vh',
         '--accent-rgb': (t as any).accentRgb ?? '34,211,238',
         WebkitFontSmoothing: 'antialiased',
         MozOsxFontSmoothing: 'grayscale',
         textRendering: 'optimizeLegibility',
-        /* ── UI Scale ── width/height compensate so scaled content always fills the viewport */
-        width: `${parseFloat((100 / uiScale).toFixed(4))}vw`,
-        height: `${parseFloat((100 / uiScale).toFixed(4))}vh`,
+        /* ── FORCE GIANT SCALE 2.2 ── */
         transform: `scale(${uiScale})`,
-        transformOrigin: 'top left',
+        transformOrigin: 'top center',
+        width: `${parseFloat((100 / uiScale).toFixed(4))}%`,
+        margin: '0 auto',
+        minHeight: '100vh',
         transition: 'transform 0.2s ease-in-out, width 0.2s ease-in-out, height 0.2s ease-in-out',
       } as React.CSSProperties}
       onClick={(e) => {
@@ -2811,21 +2782,25 @@ export default function ClickDashboard() {
               >⚡ WELCOME SPIDER STATION ⚡</h1>
             </div>
           </div>
-          <div className="flex items-center gap-6 z-20 pl-6 pr-2 rounded-l-2xl border-l border-slate-700/50 py-1 shadow-xl" style={{ background: '#111827' }}>
-             {/* AI Munshi logo button — opens Smart Munshi search panel */}
-             <button
-               onClick={() => setShowMunshi(v => !v)}
-               title="AI Munshi — Smart Search"
-               className={`flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95${showMunshi ? ' am-active' : ''}${munshiSearching ? ' am-searching' : ''}`}
-               style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer' }}
-             >
-               <AiMunshiLogo size={42} active={showMunshi} searching={munshiSearching} />
-             </button>
+          <div className="flex items-center gap-6 z-20 pl-6 pr-2 rounded-l-2xl border-l border-white/10 py-1 shadow-2xl backdrop-blur-md bg-white/5">
              <BrightnessControl />
-             {/* Theme toggle removed — dark mode locked for production */}
-             <div className="flex items-center gap-3">
-               {/* Neon-Gold Manual Save button */}
+             {/* Theme toggle removed — dark mode locked for production */}             <div className="flex items-center gap-3">
+               {/* Theme Switcher Button — Cycles through the 7 premium themes */}
                <button
+                 onClick={() => {
+                   const nextIndex = (themeIndex + 1) % THEMES.length;
+                   setThemeIndex(nextIndex);
+                   localStorage.setItem('CLICK_CAFE_DB_V2', JSON.stringify({
+                     ...JSON.parse(localStorage.getItem('CLICK_CAFE_DB_V2') || '{}'),
+                     themeIndex: nextIndex
+                   }));
+                 }}
+                 title="Switch Theme"
+                 className="flex items-center justify-center p-2 rounded-lg border border-slate-700/50 hover:border-slate-500/50 text-slate-400 hover:text-white bg-slate-800/40 hover:bg-slate-800/60 transition-all duration-200 active:scale-95 shadow-sm"
+               >
+                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 1.912 5.886 6.188.001-5.006 3.638 1.912 5.886L12 14.773l-5.006 3.638 1.912-5.886L3.9 8.887l6.188-.001L12 3z"/><circle cx="12" cy="12" r="3"/></svg>
+               </button>
+               {/* Neon-Gold Manual Save button */}               <button
                  onClick={handleManualSave}
                  title="Save Now"
                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border border-yellow-500/70 text-yellow-400 hover:bg-yellow-500/10 hover:border-yellow-400 transition-all duration-200 shadow-[0_0_8px_rgba(234,179,8,0.3)] hover:shadow-[0_0_16px_rgba(234,179,8,0.7)] active:scale-95"
@@ -3428,15 +3403,6 @@ export default function ClickDashboard() {
         <span className="fb-label">Backup</span>
       </button>
 
-      {/* 10 — THEMES */}
-      <Link href="/themes" prefetch={true} className="footer-btn"
-        style={{ color: '#e879f9' }}
-        title="Theme Selector"
-      >
-        <span className="fb-icon">🎨</span>
-        <span className="fb-label">Themes</span>
-      </Link>
-
       {/* 11 — SETTINGS */}
       <button className="footer-btn"
         onClick={() => setShowSettingsModal(true)}
@@ -3464,14 +3430,35 @@ export default function ClickDashboard() {
           {Math.round(uiScale * 100)}%
         </button>
         <button
-          onClick={() => setUiScale(s => Math.min(1.5, parseFloat((s + 0.05).toFixed(2))))}
-          disabled={uiScale >= 1.5}
+          onClick={() => setUiScale(s => Math.min(2.2, parseFloat((s + 0.05).toFixed(2))))}
+          disabled={uiScale >= 2.2}
           title="Zoom In"
-          style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: uiScale >= 1.5 ? 'not-allowed' : 'pointer', color: uiScale >= 1.5 ? '#1e293b' : '#22d3ee', fontSize: 16, fontWeight: 900, transition: 'all 0.15s' }}
+          style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: uiScale >= 2.2 ? 'not-allowed' : 'pointer', color: uiScale >= 2.2 ? '#1e293b' : '#22d3ee', fontSize: 16, fontWeight: 900, transition: 'all 0.15s' }}
         >＋</button>
       </div>
 
     </nav>
+
+    {/* ── RELOCATED AI MUNSHI (FIXED BOTTOM RIGHT) ── */}
+    <div className="fixed bottom-[74px] right-6 z-[100] pointer-events-none">
+      <button
+        onClick={() => setShowMunshi(v => !v)}
+        title="AI Munshi — Smart Search"
+        className="pointer-events-auto flex items-center gap-3 px-4 py-2 rounded-2xl backdrop-blur-md bg-white/5 border border-white/10 shadow-[0_0_20px_rgba(34,211,238,0.2)] transition-all duration-300 hover:scale-110 active:scale-95 group relative"
+        style={{ cursor: 'pointer' }}
+      >
+        {/* Breathing Neon Glow Background */}
+        <div className="absolute inset-0 bg-cyan-500/10 rounded-2xl blur-xl animate-breathing pointer-events-none" />
+        
+        <div className="relative z-10 animate-breathing">
+          <AiMunshiLogo size={32} active={showMunshi} searching={munshiSearching} />
+        </div>
+        
+        <span className="relative z-10 text-[10px] font-black uppercase tracking-[0.4em] text-white drop-shadow-[0_0_8px_rgba(34,211,238,0.6)]">
+          Ai Munshi
+        </span>
+      </button>
+    </div>
 </>
   );
 }

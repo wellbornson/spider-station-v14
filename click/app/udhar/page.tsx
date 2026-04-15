@@ -55,6 +55,15 @@ const YEARS      = Array.from({ length: END_YEAR - START_YEAR + 1 }, (_, i) => S
 //  Component
 // ─────────────────────────────────────────────────────────────
 export default function UdharPage() {
+  // ── SESSION PERSISTENCE: Global Page Zoom (Plus/Minus) ──
+  const [uiScale, setUiScale] = useState<number>(1);
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const sessionVal = sessionStorage.getItem('globalPageScale');
+      if (sessionVal) setUiScale(parseFloat(sessionVal));
+    }
+  }, []);
+
   const today     = new Date();
   const [year,  setYear]  = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth()); // 0-indexed
@@ -128,9 +137,19 @@ export default function UdharPage() {
   const inp = 'w-full bg-transparent outline-none text-white placeholder-white/20 focus:placeholder-white/40 transition-all duration-150';
 
   return (
+    <>
+    {/* Zoom viewport wrapper — ensures scale is applied globally in this session */}
+    <div style={{ width: '100vw', height: '100vh', overflow: 'hidden', position: 'relative', background: '#0f0c1a' }}>
     <div
-      className="min-h-screen w-full flex flex-col"
-      style={{ background: 'linear-gradient(135deg, #0f0c1a 0%, #130d2e 40%, #0a0718 100%)' }}
+      className="min-h-screen text-white flex flex-col"
+      style={{ 
+        background: 'linear-gradient(135deg, #0f0c1a 0%, #130d2e 40%, #0a0718 100%)',
+        width: `${parseFloat((100 / uiScale).toFixed(4))}vw`,
+        height: `${parseFloat((100 / uiScale).toFixed(4))}vh`,
+        transform: `scale(${uiScale})`,
+        transformOrigin: 'top left',
+        transition: 'transform 0.2s ease-in-out, width 0.2s ease-in-out, height 0.2s ease-in-out',
+      }}
     >
       {/* ── Inline styles (keyframes + scrollbar) ── */}
       <style>{`
@@ -406,5 +425,7 @@ export default function UdharPage() {
         </div>
       </div>
     </div>
+    </div>
+    </>
   );
 }

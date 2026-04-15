@@ -20,22 +20,26 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
 
   // Load initial data from localStorage
   useEffect(() => {
-    // ── Factory Reset (Client Handover) ──────────────────────────────────────
-    // On first load at a fresh client machine this flag won't exist, so nothing
-    // is cleared. If old developer data somehow persists, clear the flag key
-    // manually in DevTools once to trigger a full wipe.
-    if (!localStorage.getItem('CLICK_HANDOVER_RESET_V2')) {
+    // ── Factory Reset (FINAL CLIENT HANDOVER - PRODUCTION READY) ──────────────
+    // This block ensures the client receives a 100% clean system.
+    // To trigger a fresh wipe on any machine, increment the version flag below.
+    if (!localStorage.getItem('CLICK_HANDOVER_PRODUCTION_READY_V1')) {
       const keysToWipe = [
-        // Current DB key (prod)
+        // Main Database & Inventory
         'CLICK_CAFE_DB_V2',
-        // Legacy keys from previous builds — wipe any dev/test data
-        'CLICK_CAFE_DB_V2',
+        'cafe_inventory_data',
+        'CLICK_CAFE_DB_V1',
+        
+        // Transaction & Sales History
+        'CLICK_NET_SALES',
+        'CLICK_SELECTED_DATE',
         'CLICK_CAFE_USERS',
         'CLICK_CAFE_WORKERS',
         'CLICK_CAFE_EXPENSES',
         'CLICK_CAFE_DASHBOARD',
-        'CLICK_NET_SALES',
-        'CLICK_SELECTED_DATE',
+        
+        // Migration & Logic Flags
+        'CLICK_CAFE_WIPED_V1',
         'CLICK_CAFE_WIPED_V2',
         'CLICK_CAFE_WIPED_V3',
         'CLICK_CAFE_WIPED_V4',
@@ -43,17 +47,31 @@ export function GlobalDataProvider({ children }: { children: ReactNode }) {
         'CLICK_CAFE_WIPED_V6',
         'CLICK_CAFE_WIPED_V7',
         'CLICK_HANDOVER_RESET_V1',
-        // Auth keys (force fresh login)
+        'CLICK_HANDOVER_RESET_V2',
+        
+        // Auth & Security (Force fresh admin setup)
         'spider_station_auth',
         'spider_station_auth_v2',
+        'admin_pin',
+        'CLICK_ADMIN_PIN',
       ];
-      // Also wipe any HISAB monthly records
+      
+      // Wipe all HISAB/UDHAR monthly records and any other CLICK-prefixed keys
       Object.keys(localStorage).forEach(k => {
-        if (k.startsWith('HISAB_DATA_')) keysToWipe.push(k);
+        if (k.startsWith('HISAB_DATA_') || k.startsWith('UDHAR_DATA_') || k.startsWith('CLICK_')) {
+          keysToWipe.push(k);
+        }
       });
+      
+      // Execute Nuclear Wipe
       keysToWipe.forEach(k => localStorage.removeItem(k));
       sessionStorage.clear();
-      localStorage.setItem('CLICK_HANDOVER_RESET_V2', '1');
+      
+      // Set the final production flag
+      localStorage.setItem('CLICK_HANDOVER_PRODUCTION_READY_V1', '1');
+      
+      // Reset state immediately
+      setMasterData({});
     }
     // ─────────────────────────────────────────────────────────────────────────
 
