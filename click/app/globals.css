@@ -112,7 +112,7 @@ body {
 @media (max-width: 768px) {
   html, body {
     -webkit-overflow-scrolling: touch;
-    overflow: hidden;
+    overflow-y: auto;
   }
   .mobile-scroll-container {
     -webkit-overflow-scrolling: touch;

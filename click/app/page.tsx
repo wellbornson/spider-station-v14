@@ -227,9 +227,9 @@ const styles = `
   }
   /* Polished scrollbar — main data area */
   .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-  .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); border-radius: 6px; }
-  .custom-scrollbar::-webkit-scrollbar-thumb { background: linear-gradient(180deg,#f97316,#ea580c); border-radius: 6px; box-shadow: 0 0 6px rgba(249,115,22,0.5); }
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg,#fb923c,#f97316); box-shadow: 0 0 12px rgba(249,115,22,0.8); }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: #10b981; border-radius: 10px; opacity: 0.8; }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #059669; }
   /* Side-panel slim scrollbar — theme-accent tinted, minimal footprint */
   .panel-scroll::-webkit-scrollbar { width: 3px; }
   .panel-scroll::-webkit-scrollbar-track { background: transparent; }
@@ -430,7 +430,7 @@ export default function ClickDashboard() {
   }, []); // intentionally empty — handler captures setThemeIndex which is stable
 
   const [uiScale, setUiScale] = useState<number>(() => {
-    if (typeof window === 'undefined') return 2.2;
+    if (typeof window === 'undefined') return 1.3;
     try {
       // Priority 1: Check sessionStorage for current browser session persistence
       const sessionVal = sessionStorage.getItem('globalPageScale');
@@ -439,8 +439,8 @@ export default function ClickDashboard() {
       // Priority 2: Check main DB (localStorage) for historical persistence
       const raw = localStorage.getItem('CLICK_CAFE_DB_V2');
       const parsed = raw ? JSON.parse(raw) : {};
-      return typeof parsed.uiScale === 'number' ? parsed.uiScale : 2.2;
-    } catch { return 2.2; }
+      return typeof parsed.uiScale === 'number' ? parsed.uiScale : 1.3;
+    } catch { return 1.3; }
   });
 
   const [cabinFontSize, setCabinFontSize] = useState<number>(() => {
@@ -2138,15 +2138,11 @@ export default function ClickDashboard() {
         else if (showTenMinuteWarning) {
             // P1 — ≤10 min amber (static text, no blink)
             rowClass += 'text-amber-200 font-bold';
-            if (isLockedByFields) rowClass += ' opacity-95';
         }
         else if (isWarning) {
             // ~0-2 min remaining — orange neon (static text, no pulse)
             rowClass += 'text-orange-300';
-            if (isLockedByFields) rowClass += ' bg-slate-800/90 opacity-95 font-bold';
-        }
-        else if (isLockedByFields) {
-            rowClass += 'bg-slate-800/90 text-slate-300 font-bold opacity-95';
+            if (isLockedByFields) rowClass += ' font-bold';
         }
         else if (isSelected) {
             rowClass += 'bg-cyan-900/40';
@@ -2240,7 +2236,7 @@ export default function ClickDashboard() {
             <input
               id={`cabinNumber-${user.id}`}
               disabled={isLockedByTimeout}
-              readOnly={false}
+              readOnly={isLockedByTimeout}
               tabIndex={0}
               title={isLockedByTimeout ? 'Session expired — cabin locked' : 'Click to change cabin number'}
               className={`bg-transparent text-center text-sm font-bold focus:outline-none placeholder-slate-700/50 w-full border-b ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : isCabinInvalid ? 'border-red-500 text-red-400 animate-pulse' : isEntryLocked ? 'border-white/20 text-slate-200 hover:border-white/35 focus:border-white/50' : 'border-white/5 hover:border-white/25 focus:border-white/30'}`}
@@ -2289,11 +2285,11 @@ export default function ClickDashboard() {
             </div>{/* end group/c cabin wrapper */}
             <div className="relative name-input-wrapper min-w-0">
               <input
-                disabled={isLockedByTimeout || isEntryLocked}
-                readOnly={false}
+                disabled={isLockedByTimeout}
+                readOnly={isLockedByTimeout}
                 tabIndex={0}
                 id={`name-${user.id}`}
-                className={`w-full px-1 text-sm font-bold focus:outline-none border-b ${(isLockedByTimeout || isEntryLocked) ? 'cursor-not-allowed' : ''} ${isLockedByTimeout ? 'bg-transparent text-zinc-600 border-transparent' : isEntryLocked ? 'bg-transparent text-slate-300 border-yellow-500/30' : 'bg-transparent border-white/5 focus:border-white/20 ' + (isConflict ? 'text-white' : isActiveSession ? 'text-emerald-400' : t.textMain)} ${!isEntryLocked && isActiveSession ? t.glow : ''} ${showTenMinuteWarning ? 'animate-pulse' : ''}`}
+                className={`w-full px-1 text-sm font-bold focus:outline-none border-b ${isLockedByTimeout ? 'cursor-not-allowed bg-transparent text-zinc-600 border-transparent' : 'bg-transparent border-white/5 focus:border-white/20 ' + (isConflict ? 'text-white' : isActiveSession ? 'text-emerald-400' : t.textMain)} ${isActiveSession ? t.glow : ''} ${showTenMinuteWarning ? 'animate-pulse' : ''}`}
                 placeholder="Name"
                 value={user.name}
                 autoComplete="one-time-code"
@@ -2379,11 +2375,11 @@ export default function ClickDashboard() {
             {/* Time In: input + AM/PM toggle */}
             <div className="flex flex-col items-center w-full">
               <input
-                disabled={isLockedByTimeout || isEntryLocked}
-                readOnly={false}
+                disabled={isLockedByTimeout}
+                readOnly={isLockedByTimeout}
                 tabIndex={0}
                 id={`timeIn-${user.id}`}
-                className={`bg-transparent w-full text-center text-xs font-mono font-bold focus:outline-none border-b placeholder-slate-700/50 disabled:cursor-not-allowed ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : isEntryLocked ? 'text-zinc-500 border-transparent cursor-not-allowed' : 'text-orange-400/80 border-white/5 focus:border-orange-400/40'}`}
+                className={`bg-transparent w-full text-center text-xs font-mono font-bold focus:outline-none border-b placeholder-slate-700/50 ${isLockedByTimeout ? 'text-zinc-600 border-transparent cursor-not-allowed' : 'text-orange-400/80 border-white/5 focus:border-orange-400/40'}`}
                 placeholder="--:--"
                 value={user.timeIn}
                 autoComplete="one-time-code"
@@ -2414,11 +2410,11 @@ export default function ClickDashboard() {
             {/* Time Out: input + AM/PM toggle */}
             <div className="flex flex-col items-center w-full">
               <input
-                disabled={isLockedByTimeout || isEntryLocked}
-                readOnly={false}
+                disabled={isLockedByTimeout}
+                readOnly={isLockedByTimeout}
                 tabIndex={0}
                 id={`timeOut-${user.id}`}
-                className={`bg-transparent w-full text-center text-xs font-mono font-bold focus:outline-none border-b placeholder-slate-700/50 disabled:cursor-not-allowed ${isLockedByTimeout ? 'text-zinc-600 border-transparent' : isEntryLocked ? 'text-zinc-500 border-transparent cursor-not-allowed' : isWarning ? 'text-red-400 border-red-500/40' : 'text-orange-400/80 border-white/5 focus:border-orange-400/40'}`}
+                className={`bg-transparent w-full text-center text-xs font-mono font-bold focus:outline-none border-b placeholder-slate-700/50 ${isLockedByTimeout ? 'text-zinc-600 border-transparent cursor-not-allowed' : isWarning ? 'text-red-400 border-red-500/40' : 'text-orange-400/80 border-white/5 focus:border-orange-400/40'}`}
                 placeholder="--:--"
                 value={user.timeOut}
                 autoComplete="one-time-code"
@@ -2458,12 +2454,12 @@ export default function ClickDashboard() {
             );})()}
             <div className="amount-cell-wrapper relative px-1">
               <input
-                disabled={isLockedByTimeout || isEntryLocked}
-                readOnly={false}
+                disabled={isLockedByTimeout}
+                readOnly={isLockedByTimeout}
                 tabIndex={0}
                 id={`amount-${user.id}`}
                 type="number"
-                className={`w-full text-center text-sm font-mono font-black focus:outline-none border-b placeholder-slate-700/50 disabled:cursor-not-allowed ${isLockedByTimeout ? 'bg-transparent text-zinc-600 border-transparent' : isEntryLocked ? 'bg-transparent text-orange-300 border-yellow-500/30' : 'bg-transparent border-white/5 focus:border-orange-400/40 ' + (showTenMinuteWarning || isWarning ? '' : 'text-orange-400')}`}
+                className={`w-full text-center text-sm font-mono font-black focus:outline-none border-b placeholder-slate-700/50 ${isLockedByTimeout ? 'bg-transparent text-zinc-600 border-transparent cursor-not-allowed' : 'bg-transparent border-white/5 focus:border-orange-400/40 ' + (showTenMinuteWarning || isWarning ? '' : 'text-orange-400')}`}
                 placeholder="0"
                 value={user.amount}
                 autoComplete="one-time-code"
@@ -2488,6 +2484,8 @@ export default function ClickDashboard() {
               ) : (
                 <input
                   type="text"
+                  disabled={isLockedByTimeout}
+                  readOnly={isLockedByTimeout}
                   value={rowNote[noteField] ?? ''}
                   onChange={(e) => updateNote(noteIndex, noteField, e.target.value)}
                   className="w-full bg-black/20 border border-dotted border-yellow-700/40 text-yellow-400/80 text-center focus:outline-none focus:border-yellow-500 rounded-sm placeholder-yellow-900/40 font-mono"
@@ -2725,7 +2723,7 @@ export default function ClickDashboard() {
     {/* ── Zoom viewport wrapper — transparent so inner div's t.appBg gradient is visible ── */}
     <div style={{ width: '100vw', height: '100vh', overflowX: 'hidden', overflowY: 'auto', position: 'relative', display: 'flex', justifyContent: 'center' }}>
     <div
-      className={`flex flex-col font-sans overflow-hidden relative ${t.appBg} ${showRotationOverlay ? 'hidden' : ''}`}
+      className={`flex flex-col font-sans relative ${t.appBg} ${showRotationOverlay ? 'hidden' : ''}`}
       style={{
         color: '#ffffff',
         touchAction: 'pan-y',
@@ -2733,7 +2731,7 @@ export default function ClickDashboard() {
         WebkitFontSmoothing: 'antialiased',
         MozOsxFontSmoothing: 'grayscale',
         textRendering: 'optimizeLegibility',
-        /* ── FORCE GIANT SCALE 2.2 ── */
+        /* ── FORCE DEFAULT SCALE 1.3 ── */
         transform: `scale(${uiScale})`,
         transformOrigin: 'top center',
         width: `${parseFloat((100 / uiScale).toFixed(4))}%`,
@@ -2821,7 +2819,13 @@ export default function ClickDashboard() {
 
         <main
           ref={mainScrollRef as React.RefObject<HTMLElement>}
-          className="flex-1 overflow-y-auto overflow-x-hidden max-h-[calc(100vh-200px)] custom-scrollbar p-2 relative"
+          className="flex-1 custom-scrollbar p-2 relative"
+          style={{
+            minHeight: '100vh',
+            overflowY: 'scroll',
+            overflowX: 'hidden',
+            display: 'block'
+          }}
           style={{ WebkitOverflowScrolling: 'touch' }}
           onScroll={(e) => {
             const el = e.currentTarget;
@@ -3422,11 +3426,10 @@ export default function ClickDashboard() {
           style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: uiScale <= 0.6 ? 'not-allowed' : 'pointer', color: uiScale <= 0.6 ? '#1e293b' : '#22d3ee', fontSize: 16, fontWeight: 900, transition: 'all 0.15s' }}
         >－</button>
         <button
-          onClick={() => setUiScale(1.0)}
+          onClick={() => setUiScale(1.3)}
           title="Reset zoom"
-          style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: 'pointer', color: uiScale === 1.0 ? '#334155' : '#22d3ee', fontSize: 8.5, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', fontFamily: 'monospace', transition: 'all 0.15s', gap: 2 }}
-        >
-          <span style={{ fontSize: 10 }}>🔍</span>
+          style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: 'pointer', color: uiScale === 1.3 ? '#334155' : '#22d3ee', fontSize: 8.5, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', fontFamily: 'monospace', transition: 'all 0.15s', gap: 2 }}
+        >          <span style={{ fontSize: 10 }}>🔍</span>
           {Math.round(uiScale * 100)}%
         </button>
         <button

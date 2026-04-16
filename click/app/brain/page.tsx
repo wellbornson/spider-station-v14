@@ -329,7 +329,7 @@ export default function BrainPage() {
   const searching = query !== debouncedQuery && query.trim().length >= 1;
 
   return (
-    <div style={s.root}>
+    <div style={s.root} className="custom-scrollbar">
       <style>{css}</style>
 
       {/* ── Neural Network Background ── */}
@@ -544,7 +544,8 @@ const s: Record<string, React.CSSProperties> = {
     color: '#e2e8f0',
     position: 'relative',
     overflowX: 'hidden',
-    overflowY: 'auto',
+    overflowY: 'scroll',
+    display: 'block',
   },
   networkBg: {
     position: 'fixed',
@@ -870,4 +871,16 @@ const css = `
   /* Scrollbar */
   .brain-row::-webkit-scrollbar { height: 4px; }
   * { scrollbar-width: thin; scrollbar-color: rgba(99,102,241,0.3) transparent; }
+
+  /* Custom Scrollbar Styling */
+  .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { 
+    background: #10b981; 
+    border-radius: 10px; 
+    opacity: 0.8;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover { 
+    background: #059669; 
+  }
 `;
